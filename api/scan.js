@@ -1,7 +1,8 @@
 // POST /api/scan  { code, scanner }
 // GET  /api/scan?action=stats
 // Single source of truth: the Google Sheet, via Apps Script when deployed,
-// otherwise read-only validation against the sheet CSV export.
+// otherwise read-only validation against the sheet CSV exports.
+// Validation checks BOTH tabs: Sheet1 (300) and Final (1100), 1400 total.
 const { findCode, stats, send } = require("./_sheet");
 
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL || "";
@@ -34,11 +35,12 @@ module.exports = async (req, res) => {
       const out = await viaAppsScript(code, scanner);
       if (out) {
         // Safety: the deployed Apps Script has been seen returning
-        // Invalid for codes that ARE in the sheet (stats 301/0 vs sheet
-        // 300/8, check returns Invalid for known codes). A faulty
-        // Apps Script must never reject a real ticket at the gate, so
-        // an Invalid from Apps Script falls through to the sheet CSV
-        // check below instead of being returned as-is.
+        // Invalid for codes that ARE in the sheet (it knew only the
+        // 300 Sheet1 rows, not the 1100 Final rows, so Final codes
+        // come back Invalid). A faulty Apps Script must never reject
+        // a real ticket at the gate, so an Invalid from Apps Script
+        // falls through to the sheet CSV check below (both tabs)
+        // instead of being returned as-is.
         if (out.status !== "Invalid") return send(res, 200, out);
       }
       // Apps Script unreachable or returned Invalid: fall through to
@@ -48,9 +50,9 @@ module.exports = async (req, res) => {
     const t = await findCode(code);
     if (!t) return send(res, 200, { ok: false, status: "Invalid", message: "This code is not in the sheet.", mode: "read-only", written: false });
     if (t.status.toLowerCase() === "used") {
-      return send(res, 200, { ok: true, status: "Already Used", ticketNo: t.ticketNo, name: t.name, rollNo: t.rollNo, qrCode: t.qrCode, scannedAt: t.scannedAt, scannedBy: t.scannedBy, message: "This ticket was already scanned.", mode: APPS_SCRIPT_URL ? "apps-script" : "read-only", written: false });
+      return send(res, 200, { ok: true, status: "Already Used", ticketNo: t.ticketNo, name: t.name, rollNo: t.rollNo, qrCode: t.qrCode, tab: t.tab, scannedAt: t.scannedAt, scannedBy: t.scannedBy, message: "This ticket was already scanned.", mode: APPS_SCRIPT_URL ? "apps-script" : "read-only", written: false });
     }
-    return send(res, 200, { ok: true, status: "Valid", ticketNo: t.ticketNo, name: t.name, rollNo: t.rollNo, qrCode: t.qrCode, scannedAt: "", scannedBy: scanner, message: "Entry allowed.", mode: APPS_SCRIPT_URL ? "apps-script" : "read-only", written: false, note: "This scan was validated against the sheet but NOT written to it. It is marked Used on this device only." });
+    return send(res, 200, { ok: true, status: "Valid", ticketNo: t.ticketNo, name: t.name, rollNo: t.rollNo, qrCode: t.qrCode, tab: t.tab, scannedAt: "", scannedBy: scanner, message: "Entry allowed.", mode: APPS_SCRIPT_URL ? "apps-script" : "read-only", written: false, note: "This scan was validated against the sheet but NOT written to it. It is marked Used on this device only." });
   } catch (e) {
     return send(res, 500, { ok: false, status: "Invalid", message: "Backend error: " + e.message });
   }

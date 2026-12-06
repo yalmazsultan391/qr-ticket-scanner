@@ -1,4 +1,5 @@
-// GET /api/stats -> { ok, total, used, remaining, mode }
+// GET /api/stats -> { ok, total, used, remaining, byTab, mode }
+// Total covers BOTH tabs: Sheet1 (300) + Final (1100) = 1400.
 const { stats, send } = require("./_sheet");
 module.exports = async (req, res) => {
   if (req.method === "OPTIONS") { send(res, 200, { ok: true }); return; }

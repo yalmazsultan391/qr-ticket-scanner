@@ -252,9 +252,9 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
   <div id="pageAdmin" class="hidden">
     <div class="card"><h2>Admin Dashboard</h2>
       <div class="statgrid">
-        <div class="stat"><b id="statTotal">300</b>Total tickets</div>
+        <div class="stat"><b id="statTotal">1400</b>Total tickets</div>
         <div class="stat"><b id="statScanned">0</b>Scanned</div>
-        <div class="stat"><b id="statRemaining">300</b>Remaining</div>
+        <div class="stat"><b id="statRemaining">1392</b>Remaining</div>
       </div>
       <h3>Search by code</h3>
       <input id="adminSearch" type="text" placeholder="CSWG-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -1018,7 +1018,7 @@ document.getElementById("copyBtn").addEventListener("click", function(){
 function renderAdmin(){
   var scanned=loadScanned();
   var s=document.getElementById("statScanned"); if(s) s.textContent=String(Object.keys(scanned).length);
-  var r=document.getElementById("statRemaining"); if(r) r.textContent=String(300-Object.keys(scanned).length);
+  var r=document.getElementById("statRemaining"); if(r) r.textContent=String(1400-Object.keys(scanned).length);
   var bio=loadBio();
   var h="";
   ACCOUNTS.forEach(function(a){
