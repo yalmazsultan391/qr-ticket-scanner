@@ -1,4 +1,5 @@
-import asyncio, json
+import asyncio
+import os, json
 from playwright.async_api import async_playwright
 
 async def main():
@@ -9,8 +10,8 @@ async def main():
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.on("console", lambda m: errors.append("console." + m.type + ": " + m.text) if m.type == "error" else None)
         await pg.goto("http://localhost:8766/", wait_until="networkidle")
-        # login gate1 / gate1234
-        await pg.fill("#loginPass", "gate1234")
+        # login gate1 with the gate password (not published here)
+        await pg.fill("#loginPass", os.environ.get("GATE_PASSWORD", "gate-password"))
         await pg.click("#loginBtn")
         # first login on this device: fingerprint enrol prompt appears, answer No
         await pg.wait_for_selector("#bioEnrolModal:not(.hidden)", timeout=8000)
@@ -39,7 +40,7 @@ async def main():
         await pg.click("#logoutBtn")
         await pg.wait_for_selector("#loginView:not(.hidden)", timeout=8000)
         await pg.select_option("#loginUser", "admin")
-        await pg.fill("#loginPass", "admin1234")
+        await pg.fill("#loginPass", os.environ.get("ADMIN_PASSWORD", "admin-password"))
         await pg.click("#loginBtn")
         await pg.wait_for_selector("#bioEnrolModal:not(.hidden)", timeout=8000)
         await pg.click("#bioEnrolNo")
