@@ -770,7 +770,7 @@ function handleCodeOnlineResult(code, user, res, log){
   if(scanning) showCamVerdict("VALID","valid");
   renderRecords(); renderAdmin();
 }
-async function handleCode(raw){
+async function handleCodeInner(raw){
   var code=normalise(raw);
   var user=currentUser() || "unknown";
   var log=loadLog();
@@ -791,6 +791,14 @@ async function handleCode(raw){
     backendOnline=false; /* fall through to local on a failed call */
   }
   handleCodeLocal(code, user, log);
+}
+var handlingCodes={};
+async function handleCode(raw){
+  var code=normalise(raw);
+  if(handlingCodes[code]) return;
+  handlingCodes[code]=true;
+  try{ await handleCodeInner(raw); }
+  finally{ delete handlingCodes[code]; }
 }
 function handleCodeLocal(code, user, log){
   var scanned=loadScanned();
@@ -876,7 +884,7 @@ updateScanTravel();
   }catch(e){ scanning=false; var cw2=document.querySelector(".camwrap"); if(cw2){ cw2.classList.remove("scanning"); cw2.classList.remove("sweeping"); cw2.classList.add("off"); } updateCamToggle(); setStatus("Camera could not start: " + e.message + ". Use manual entry."); setScanState("Camera could not start"); }
 }
 function stopCamera(){
-  scanning=false; sweepInProgress=false; hideCamVerdict();
+  scanning=false; sweepInProgress=false; codeInFlight=false; hideCamVerdict();
   var cw=document.querySelector(".camwrap"); if(cw){ cw.classList.remove("scanning"); cw.classList.remove("sweeping"); cw.classList.add("off"); }
   updateCamToggle();
   if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream=null; }
@@ -932,13 +940,13 @@ async function tryDetect(video){
   found=jsqrOnCanvas(tw,th);
   return found;
 }
-var lastDetectAt=0, sweepInProgress=false;
+var lastDetectAt=0, sweepInProgress=false, codeInFlight=false;
 async function scanLoop(){
   if(!scanning) return;
   try{
     var now=performance.now();
     var video=document.getElementById("video");
-    if(!awaitingNext && !sweepInProgress && now-lastDetectAt>=300 && video && video.readyState===video.HAVE_ENOUGH_DATA && !video.paused && Date.now()>=scanCooldownUntil){
+    if(!awaitingNext && !sweepInProgress && !codeInFlight && now-lastDetectAt>=300 && video && video.readyState===video.HAVE_ENOUGH_DATA && !video.paused && Date.now()>=scanCooldownUntil){
       lastDetectAt=now;
       var found="";
       try{ found=await tryDetect(video); }catch(e){ found=""; }
@@ -948,14 +956,23 @@ async function scanLoop(){
         /* One single red sweep top-to-bottom over the QR, then the line
            hides and only then the result is shown. Plus one short buzz. */
         sweepInProgress=true;
-        scanCooldownUntil=Date.now()+2500;
+        codeInFlight=true;
+        /* Hold the cooldown long past any backend round-trip (Apps Script
+           can take >2.5s). It is reset to 4s only after handleCode finishes,
+           and the loop is also blocked by awaitingNext until Scan Next. */
+        scanCooldownUntil=Date.now()+15000;
         try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
         var cwQ=document.querySelector(".camwrap"); if(cwQ) cwQ.classList.add("sweeping");
         var foundCode=found;
-        setTimeout(function(){
+        setTimeout(async function(){
           var cwS=document.querySelector(".camwrap"); if(cwS) cwS.classList.remove("sweeping");
-          handleCode(foundCode);
+          try{ await handleCode(foundCode); }catch(e){}
           sweepInProgress=false;
+          codeInFlight=false;
+          /* 4s cooldown AFTER the backend call finishes, so the same QR
+             still in frame cannot be re-detected mid-write. Scan Next
+             (awaitingNext) is the real gate until then. */
+          scanCooldownUntil=Date.now()+4000;
           if(!awaitingNext) setScanState("Scanned. Camera still on, ready for the next ticket.");
           setStatus("Scanned: " + normalise(foundCode) + ". Camera is still on, ready for the next scan.");
         }, 950);
