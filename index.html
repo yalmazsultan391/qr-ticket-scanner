@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ticket Scanner</title>
+<link rel="icon" type="image/png" href="public/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}body{margin:0;background:#0a1a30;color:#f4f1ea;font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;overflow:hidden}
+button,input,select{font:inherit;min-height:44px}
+button{cursor:pointer;border-radius:10px;border:1px solid #10243e;background:#10243e;color:#fff;padding:10px 14px;font-weight:700}
+button.secondary{background:#16294a;color:#f4f1ea;border-color:#33507a}
+button.gold{background:#b98a1d;border-color:#b98a1d;color:#fff}
+button.blue{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button.danger{background:#b42318;border-color:#b42318}
+input,select{width:100%;padding:10px 12px;border:1px solid #33507a;border-radius:10px;background:#0d2038;color:#f4f1ea}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 8px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+#appView{flex:1;display:flex;flex-direction:column;min-height:0}
+#pageScanner{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+#pageRecords,#pageAdmin,#pageCredits{flex:1;min-height:0;overflow-y:auto}
+.support-area{padding:2px 0 14px;text-align:center}
+.support-btn{display:inline-flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;color:#e8c766;font-size:12px;font-weight:700;padding:0;min-height:0}
+.support-btn .support-ic{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#d9ab2e,#b98a1d);border:2px solid #d9ab2e;color:#10243e;box-shadow:0 4px 14px rgba(10,26,46,.35)}
+.credit-name{font-family:"Fredoka",system-ui,sans-serif;font-size:26px;font-weight:700;color:#e8c766;margin:2px 0 4px}
+.credit-role{color:#b8c4d8;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.credit-row{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.credit-row a{text-decoration:none}
+.credit-link{display:block;word-break:break-all;color:#e8c766;font-size:14px}
+body.light .credit-name{color:#8a6d00}
+body.light .credit-role{color:#5b657a}
+body.light .support-btn{color:#10243e}
+/* Back icon button on the Credits page: round gold icon, "Back" below it,
+   same shape as the Contact Support button it replaces on that page. */
+.back-btn{display:inline-flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;color:#e8c766;font-size:12px;font-weight:700;padding:0;min-height:0}
+.back-btn .back-ic{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#d9ab2e,#b98a1d);border:2px solid #d9ab2e;color:#10243e;box-shadow:0 4px 14px rgba(10,26,46,.35)}
+body.light .back-btn{color:#10243e}
+/* CREDITS MODE: header STAYS (Ticket Scanner title + CS + IUB logos). Only the topbar, Gate Scanner / Records tabs, Logout and
+   Contact Support button are hidden. The header is compact in this mode so
+   the Credits page still fits on one screen with no scroll. */
+body.credits-open .topbar,body.credits-open .tabs,body.credits-open .logout-area,body.credits-open .support-area{display:none!important}
+body.credits-open .event{padding:8px 12px 8px}
+body.credits-open .event .logos img{height:48px}
+body.credits-open .event .logo-caption{display:none}
+body.credits-open .event h1{font-size:22px}
+body.credits-open #pageCredits{overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:6px 0}
+body.credits-open #pageCredits .card{margin-top:0;padding:12px 14px}
+body.credits-open #pageCredits h2{margin-bottom:4px}
+body.credits-open #pageCredits h3{margin:8px 0 4px}
+body.credits-open #pageCredits .credit-name{font-size:24px}
+body.credits-open #pageCredits .credit-row{margin-top:10px;gap:6px}
+.event{position:relative;overflow:visible;background:linear-gradient(160deg,#0a1a30,#10243e 55%,#0d2038);color:#fff;margin:0 -14px;padding:10px 12px 10px;border-bottom:4px solid #d9ab2e;border-radius:0 0 22px 22px;text-align:center;box-shadow:0 4px 18px rgba(10,26,46,.35)}
+.event .logos{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.event .logo-cell{display:flex;flex-direction:column;align-items:center;gap:3px;width:110px;flex:0 0 auto;overflow:visible}
+.event .logos img{height:60px;width:auto;max-width:110px;object-fit:contain;background:transparent;border:0;outline:0;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+.event .logo-caption{font-size:11px;font-weight:800;letter-spacing:.05em;color:#fff;text-transform:uppercase;text-align:center;line-height:1.2}
+.event h1{font-family:"Fredoka",system-ui,sans-serif;font-size:26px;font-weight:800;letter-spacing:.02em;line-height:1.15;margin:0;color:#fff;text-align:center}
+.app-identity{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;min-width:0;padding-top:8px}
+.logout-area{margin-top:auto;padding-top:8px;padding-bottom:16px;text-align:center}
+.logout-btn{background:#b42318;border:2px solid #b42318;color:#fff;border-radius:10px;padding:10px 28px;font-weight:800;min-width:160px}
+.goldframe{border:2px solid #d9ab2e;border-radius:14px;padding:14px;background:#12294a;margin-top:12px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.card{background:#12294a;border:1px solid #2a4a72;border-radius:14px;padding:14px;margin-top:12px}
+h2{font-family:"Fredoka",system-ui,sans-serif;color:#e8c766;margin:0 0 8px}
+h3{color:#e8c766;margin:14px 0 6px}
+.muted{color:#b8c4d8;font-size:14px}
+.error{color:#b42318;background:#fdeceb;border:1px solid #f5b5ae;border-radius:10px;padding:10px;margin-top:10px;display:none}
+.topbar{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px;background:linear-gradient(160deg,#10243e,#0a1a30);color:#fff;border-radius:10px;padding:6px 12px;font-size:13px}
+.topbar b{color:#e8c766}
+.tabs{display:flex;gap:8px;margin-top:8px}
+.tabs button{min-height:40px}
+.tabs button{flex:1}
+.tabs button.active{background:#d9ab2e;border-color:#d9ab2e;color:#10243e}
+.sticky-scanner{position:static;z-index:20;background:#0a1a30;padding:4px 0 2px;flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:0}
+.cambox{max-width:420px;margin:0 auto;text-align:center}
+.camwrap{position:relative;width:min(92vw,300px,30vh);aspect-ratio:1/1;margin:0 auto;overflow:hidden;background:#000;border:3px solid #d9ab2e;border-radius:12px}
+.cambox video{width:100%;height:100%;aspect-ratio:1/1;background:#000;display:block;object-fit:cover}
+.scanframe{position:absolute;left:12%;right:12%;top:12%;bottom:12%;border:2px solid rgba(217,171,46,.95);border-radius:10px;pointer-events:none;z-index:4}
+.scanline{position:absolute;left:14%;right:14%;top:13%;height:3px;background:#ff2d2d;border-radius:3px;box-shadow:0 0 8px rgba(255,45,45,.9),0 0 16px rgba(255,45,45,.5);pointer-events:none;z-index:5;display:none;transform:translateY(0) translateZ(0);will-change:transform}
+.camwrap.sweeping .scanline{display:block;animation:scanline-sweep .9s ease-in-out 1 forwards}
+@keyframes scanline-sweep{from{transform:translateY(0) translateZ(0)}to{transform:translateY(var(--scan-travel,300px)) translateZ(0)}}
+/* Camera off: never show the browser's grey play-button poster. The video
+   is hidden and a clean VIP "Camera is off" panel fills the square instead. */
+.camoff{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(160deg,#10243e,#0a1a30 60%,#10243e);color:#e8c766;text-align:center;padding:20px;pointer-events:none}
+.camoff .camoff-title{font-family:"Fredoka",system-ui,sans-serif;font-size:26px;font-weight:700;letter-spacing:.04em;color:#e8c766}
+.camoff .camoff-rule{width:64px;height:2px;background:#d9ab2e;border-radius:2px}
+.camoff .camoff-sub{font-size:13px;color:#f4f1ea;opacity:.85}
+.camwrap.off video{display:none}
+.camwrap.off .scanframe{display:none}
+.camwrap.off .scanstate{display:none}
+.camwrap.off .camoff{display:flex}
+.scanstate{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:5;background:rgba(16,36,62,.88);color:#e8c766;border:1px solid #d9ab2e;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.camverdict{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:transparent;pointer-events:none}
+.camverdict.hidden{display:none!important}
+.camverdict .camverdict-text{font-size:34px;font-weight:800;letter-spacing:.04em;color:#22c55e;background:transparent;text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.9)}
+.camverdict .camverdict-text.used{font-size:26px;color:#ff3b30}
+.camverdict button{pointer-events:auto;background:#16a34a;border:2px solid #16a34a;color:#fff;border-radius:10px;padding:10px 22px;font-size:16px;font-weight:800;text-shadow:none;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.camtoggle-row{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px}
+.cam-toggle{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#d9ab2e,#b98a1d);border:2px solid #d9ab2e;color:#10243e;font-size:20px;font-weight:800;padding:0;min-height:56px;box-shadow:0 4px 14px rgba(10,26,46,.35)}
+.cam-toggle.on{background:#b42318;border-color:#b42318;color:#fff}
+.cam-toggle-label{font-size:13px;font-weight:700;color:#f4f1ea}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row button{flex:1;min-width:140px}
+/* ONE small toast at the bottom of the screen, never over the camera.
+   Hidden by default (opacity 0), shown for exactly 2000ms by showVerdict(). */
+#verdict{position:fixed;left:50%;transform:translate(-50%,16px);bottom:24px;z-index:100;width:min(92vw,420px);border-radius:12px;padding:10px 14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#verdict.show{opacity:1;transform:translate(-50%,0)}
+#verdict.valid{background:#e2f4e8;border:2px solid #0e7a3d;color:#0e7a3d}
+#verdict.used{background:#fdeceb;border:2px solid #b42318;color:#b42318}
+#verdict.invalid{background:#fdeceb;border:2px solid #b42318;color:#b42318}
+#verdict .big{font-size:17px;font-weight:800;letter-spacing:.02em}
+#verdict .detail{font-size:12px;color:#17233b;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #2a4a72;padding:8px 6px;text-align:left;vertical-align:top}
+.statgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.stat{background:#10243e;color:#fff;border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:26px;color:#e8c766}
+.notice{background:#1a2f52;border:2px solid #d9ab2e;border-radius:12px;padding:14px;margin-top:14px;color:#f4f1ea}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:800}
+.badge.yes{background:#e2f4e8;color:#0e7a3d}
+.badge.no{background:#fdeceb;color:#b42318}
+.hidden{display:none!important}
+.logitem{border-bottom:1px solid #2a4a72;padding:10px 0}
+/* LIGHT THEME (dark is the default, as now). Toggled by the theme button,
+   saved in localStorage, so it survives reload. */
+.theme-toggle{min-height:34px;padding:4px 10px;border-radius:20px;border:1px solid #d9ab2e;background:transparent;color:#e8c766;font-size:12px;font-weight:700}
+body.light{background:#f4f1ea;color:#17233b}
+body.light h2,body.light h3{color:#10243e}
+body.light .goldframe,body.light .card{background:#ffffff;border-color:#e2e6ea;box-shadow:0 2px 10px rgba(16,36,62,.06)}
+body.light .sticky-scanner{background:#f4f1ea}
+body.light input,body.light select{background:#ffffff;border-color:#c9d2dc;color:#17233b}
+body.light #loginUser,body.light #loginUser option,body.light #pwUser,body.light #pwUser option{color:#10243e;font-weight:700}
+body.light .bio-modal-card{background:#ffffff;color:#17233b;border-color:#d9ab2e}
+body.light .bio-modal-card .muted{color:#5b657a}
+body.light .muted{color:#5b657a}
+body.light .cam-toggle-label{color:#10243e}
+body.light button.secondary{background:#f1f3f5;color:#10243e;border-color:#d5dce3}
+body.light .notice{background:#fff8e1;border-color:#d9ab2e}
+body.light th,body.light td{border-bottom-color:#e2e6ea}
+body.light .logitem{border-bottom-color:#e2e6ea}
+body.light #verdict .detail{color:#17233b}
+
+/* KEYBOARD MODE: when the keyboard is open, ONLY the camera is hidden.
+   Header, topbar and Gate Scanner / Records tabs STAY visible, and the
+   manual Check Code entry sits a little lower down, below a camera icon
+   button that re-opens the camera. Logout stays below the manual entry
+   with a clear gap, and a little up from the bottom edge. Camera is
+   already stopped on manual focus. Nothing overlaps. */
+body.kbd-open{overflow:auto}
+body.kbd-open .wrap{height:auto;min-height:100%;overflow:visible}
+body.kbd-open #pageScanner{overflow:visible}
+body.kbd-open .sticky-scanner{flex:0 0 auto;padding:28px 0 0}
+body.kbd-open #appView{flex:0 0 auto}
+body.kbd-open #pageScanner{flex:0 0 auto}
+body.kbd-open .logout-area{margin-top:24px;margin-bottom:24px;padding-top:0}
+body.kbd-open .cambox{margin:0 auto}
+body.kbd-open .cambox>label{margin-top:10px}
+body.kbd-open .camwrap,body.kbd-open .camtoggle-row{display:none}
+body.kbd-open #verdict{bottom:auto;top:8px}
+/* Camera icon button shown ONLY in keyboard mode, above the manual code
+   entry. Tapping it dismisses the keyboard and opens the camera again. */
+.kbd-cam-btn{display:none}
+/* Fingerprint enrol prompt: appears after a first password login. */
+.bio-modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(5,12,24,.72);padding:20px}
+.bio-modal-card{background:#12294a;border:2px solid #d9ab2e;border-radius:16px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 32px rgba(0,0,0,.5)}
+.bio-modal-card h2{margin-bottom:6px}
+.bio-modal-card .row{margin-top:16px}
+body.kbd-open .kbd-cam-btn{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 4px;background:transparent;border:0;color:#e8c766;font-size:13px;font-weight:700;padding:0;min-height:0}
+body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#d9ab2e,#b98a1d);border:2px solid #d9ab2e;color:#10243e;box-shadow:0 4px 14px rgba(10,26,46,.35)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="event">
+  <div class="logos">
+    <div class="logo-cell"><img src="public/cs-shield-nf0vdxam.png" alt="CS Department shield logo"><span class="logo-caption">Computer Science</span></div>
+    <div class="app-identity"><h1>Ticket Scanner</h1></div>
+    <div class="logo-cell"><img src="public/iub-logo-2ex0sbmq.png" alt="The Islamia University of Bahawalpur logo"></div>
+  </div>
+</header>
+
+<!-- LOGIN -->
+<div id="loginView" class="goldframe">
+  <h2>Gate Login</h2>
+  <p class="muted">Sign in to open the scanner. Nothing opens without login.</p>
+  <label>Account<br><select id="loginUser">
+    <option value="gate1">gate1</option><option value="gate2">gate2</option>
+    <option value="gate3">gate3</option><option value="gate4">gate4</option>
+    <option value="admin">admin</option>
+  </select></label>
+  <div style="height:10px"></div>
+  <label>Password<br><input id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password"></label>
+  <div class="row">
+    <button id="loginBtn" class="gold">Login</button>
+  </div>
+  <div id="bioQuick" class="hidden" style="margin-top:12px">
+    <div id="bioQuickList" class="row" style="margin-top:0"></div>
+  </div>
+  <div id="loginError" class="error"></div>
+  <p id="bioNote" class="muted">First time on a device, sign in with your account and password. After that you will be asked if you want to register your fingerprint. Password login always stays available as fallback.</p>
+</div>
+
+<!-- APP -->
+<div id="appView" class="hidden">
+  <div class="topbar"><span>Logged in as <b id="whoami"></b></span><button id="themeToggleApp" class="theme-toggle" type="button">Light theme</button></div>
+  <div id="backendBanner" class="muted" style="padding:4px 2px 0;font-size:12px">Checking sheet connection&hellip;</div>
+  <div class="tabs">
+    <button id="tabScanner" class="active">Gate Scanner</button>
+    <button id="tabRecords">Records</button>
+    <button id="tabAdmin" class="hidden">Admin Dashboard</button>
+  </div>
+
+  <!-- SCANNER -->
+  <div id="pageScanner">
+    <div class="sticky-scanner">
+      <div class="cambox">
+        <div class="camwrap off">
+          <video id="video" playsinline muted></video>
+          <div class="scanframe" id="scanFrame"></div>
+          <div class="scanline" id="scanLine"></div>
+          <div class="scanstate" id="scanState">Camera: not started</div>
+          <div class="camverdict hidden" id="camVerdict"><div class="camverdict-text" id="camVerdictText"></div><button id="scanNextBtn" type="button">Scan Next</button></div>
+          <div class="camoff" id="camOff"><div class="camoff-title">Camera is off</div><div class="camoff-rule"></div><div class="camoff-sub">Tap the camera button to scan</div></div>
+        </div>
+        <div class="camtoggle-row">
+          <button id="camToggleBtn" class="cam-toggle" type="button" aria-label="Start Camera"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></button>
+          <div class="cam-toggle-label" id="camToggleLabel">Start Camera</div>
+        </div>
+        <button id="kbdCamBtn" class="kbd-cam-btn" type="button" aria-label="Open camera"><span class="kbd-cam-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></span><span>Open Camera</span></button>
+        <label style="display:block;text-align:left;margin-top:8px">Manual code entry
+          <span style="display:flex;gap:8px;margin-top:4px"><input id="manualCode" type="text" placeholder="CSWG-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1;min-width:0"><button id="checkBtn" class="gold" style="flex:0 0 auto">Check Code</button></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECORDS -->
+  <div id="pageRecords" class="hidden">
+    <div class="card"><h2>Records</h2>
+      <p>Entered on this device: <b id="enteredCount">0</b></p>
+      <p class="muted">This count is the number of tickets marked Used on this device. It survives reload.</p>
+      <div class="row"><button id="exportBtn" class="gold">Export Scan Log CSV</button><button id="copyBtn" class="secondary">Copy CSV</button></div>
+      <p id="exportNote" class="muted"></p>
+    </div>
+    <div class="card"><h3>Scan Log</h3><div id="logList"><p class="muted">No scans yet on this device.</p></div></div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="pageAdmin" class="hidden">
+    <div class="card"><h2>Admin Dashboard</h2>
+      <div class="statgrid">
+        <div class="stat"><b id="statTotal">300</b>Total tickets</div>
+        <div class="stat"><b id="statScanned">0</b>Scanned</div>
+        <div class="stat"><b id="statRemaining">300</b>Remaining</div>
+      </div>
+      <h3>Search by code</h3>
+      <input id="adminSearch" type="text" placeholder="CSWG-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="row"><button id="adminSearchBtn">Search</button></div>
+      <div id="adminSearchResult" class="muted" style="margin-top:8px"></div>
+      <h3>Change an account password</h3>
+      <label>Account<br><select id="pwUser"><option value="gate1">gate1</option><option value="gate2">gate2</option><option value="gate3">gate3</option><option value="gate4">gate4</option><option value="admin">admin</option></select></label>
+      <div style="height:10px"></div>
+      <label>New password<br><input id="pwNew" type="password" placeholder="New password"></label>
+      <div style="height:10px"></div>
+      <label>Confirm new password<br><input id="pwConfirm" type="password" placeholder="Repeat new password"></label>
+      <div class="row"><button id="pwChangeBtn" class="gold">Change Password</button></div>
+      <div id="pwMsg" class="muted" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><h3>Passkeys / Fingerprint enrolments</h3>
+      <p class="muted">Fingerprint sign-in is Android BiometricPrompt in the app, and a WebAuthn passkey (fingerprint / face / PIN) on the web. Enrolment is stored per account on this device.</p>
+      <div id="bioList"></div>
+    </div>
+    <div class="notice" id="backendStatus"><b>Sheet connection:</b> checking&hellip;</div>
+  </div>
+  <!-- CREDITS -->
+  <div id="pageCredits" class="hidden">
+    <div class="card" style="text-align:center">
+      <h2>Credits</h2>
+      <p class="credit-role">Developer</p>
+      <p class="credit-name">Yalmaz Khan</p>
+      <p class="muted">Main credit, Ticket Scanner app.</p>
+      <div class="credit-row">
+        <a href="mailto:yalmazsultan391@gmail.com"><button type="button" class="gold" style="width:100%">&#9993; Email Yalmaz Khan</button></a>
+        <a href="mailto:yalmazsultan391@gmail.com" class="credit-link">yalmazsultan391@gmail.com</a>
+        <a href="https://yalmazsultan391.github.io/portfolio/" target="_blank" rel="noopener"><button type="button" class="blue" style="width:100%">View Portfolio</button></a>
+        <a href="https://yalmazsultan391.github.io/portfolio/" target="_blank" rel="noopener" class="credit-link">yalmazsultan391.github.io/portfolio/</a>
+      </div>
+    </div>
+    <div class="card" style="text-align:center">
+      <h3>Design and Theme Credits</h3>
+      <p class="credit-name" style="font-size:20px">Muhammad Abdullah Khalid</p>
+      <p class="muted">Design and theme credits.</p>
+    </div>
+    <div style="text-align:center;padding:4px 0 2px"><button id="creditsBackBtn" class="back-btn" type="button" aria-label="Back"><span class="back-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></span><span>Back</span></button></div>
+  </div>
+  <div class="logout-area"><button id="logoutBtn" class="logout-btn" type="button">Logout</button></div>
+  <div class="support-area"><button id="supportBtn" class="support-btn" type="button" aria-label="Contact Support"><span class="support-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2H6.5A7 7 0 0 1 12 4a7 7 0 0 1 5.5 7H17a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg></span><span>Contact Support</span></button></div>
+</div>
+</div>
+
+<!-- Fingerprint enrol prompt after a first password login -->
+<div id="bioEnrolModal" class="bio-modal hidden">
+  <div class="bio-modal-card">
+    <h2>Register Fingerprint?</h2>
+    <p class="muted" id="bioEnrolText">Do you want to register your fingerprint on this phone?</p>
+    <p class="error" id="bioEnrolError" style="display:none"></p>
+    <div class="row">
+      <button id="bioEnrolYes" class="gold" type="button">Yes</button>
+      <button id="bioEnrolNo" class="secondary" type="button">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- ONE small verdict toast, fixed at the bottom of the screen (not over the camera) -->
+<div id="verdict"><div class="big" id="verdictTitle"></div><div class="detail" id="verdictDetail"></div></div>
+
+<script>
+var SALT = "iub-sufi-2026";
+var DEFAULT_HASHES = {"gate1": "531be472922a019b921234eb19766d30f42e887eafb6d615ed5796ecf8000b5d", "gate2": "531be472922a019b921234eb19766d30f42e887eafb6d615ed5796ecf8000b5d", "gate3": "531be472922a019b921234eb19766d30f42e887eafb6d615ed5796ecf8000b5d", "gate4": "531be472922a019b921234eb19766d30f42e887eafb6d615ed5796ecf8000b5d", "admin": "8bbe17fa7d3d23afb4bc3172aa2b86c704a895464cf25268bd892463632f791b"};
+var ACCOUNTS = ["gate1","gate2","gate3","gate4","admin"];
+var TICKETS = [{"code": "CSWG-23LH-CFBM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-23XC-U4G5", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-26U5-QC3K", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2A4U-PTKB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2EEC-XCYH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2EYZ-7N39", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2FMK-NPN5", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2N8S-NQA3", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2NF2-HHYR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2PM3-9J2B", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2QQ5-X2FY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2QVK-NM9B", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2T4A-Q4BY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2TKT-CZP3", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2VBH-P5S2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-2WP7-DSK8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-398Q-98HZ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-3BZW-5PBT", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-3CB3-CF6B", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-3E3D-ZKG2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-3PYJ-KK4P", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-3XFE-H3JD", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-4AYB-6CY2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-4DRX-8ZNP", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-4GYL-D5WB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-4JX4-WVLM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-4LJF-EP65", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-548T-KYFF", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-54F2-6ZZD", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-54JM-8T84", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-54KC-U9MB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-5C3U-LGRL", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-5S5V-847B", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-5SRY-V3T8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-5Z7M-W8NT", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-62KU-3ZD7", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-65AC-BXGU", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6HGB-N5EE", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6KB5-JD7G", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6L39-SJGC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6LED-BN4Q", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6RDZ-RWLH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6TTV-E6YR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6VLP-BJS5", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-6ZKB-XWXR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-76NR-JMJD", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-78NT-3VSK", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-7GA3-2W6R", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-7H86-DF5X", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-7LJC-AZD6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-7NRB-S3U5", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-7YM8-ASB9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8473-CLCF", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-877Z-WHQ2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-894C-ZMZC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8EG7-S7U6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8G4A-7GY9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8KJK-ATY4", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8M2C-FSVM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8MCX-47QS", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8NJ6-P7ZL", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8QFN-AV8U", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8QXA-3SLZ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8SF9-L62W", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8VN6-BMMM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-8WZA-K5DK", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-93BH-37FS", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-93YC-485C", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-97KN-Q5S6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-9FYU-ME5U", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-9PM9-8WXF", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-9RSW-2PRP", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-9WP3-JYAL", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-9XEM-CEQ6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-9XJT-AEU6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-9YTA-TY3X", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-A5HH-2MY6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-A5KS-NBRB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-A9TC-KRCM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-A9WP-QAYQ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-AC2B-NQ84", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-AE55-RBFS", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-AKJ8-WEBW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ALPC-J5GY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-AMM3-PDSR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-APSZ-Z9D8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ARDE-R9E9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-AW3D-LCQN", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-BCZ3-8V94", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-BJNA-PTFZ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-BRU7-2L7U", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-BSD3-PYHY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-CDZ2-CNRW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-CGF6-H2PZ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-CQX4-H298", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-CS96-YNRJ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-D2AV-X2X3", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-D5R6-FALH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-D7NA-CL44", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-DC63-UTCP", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-DGMW-G68X", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-DKSM-5KPM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-DRX2-J22V", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-DU2P-AVLG", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-DW8G-PT8J", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-E22B-BTUN", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-E4SS-FZWT", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EASE-HHP8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ECAR-VAFH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EDT3-56M4", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EE5G-L5EL", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EJ23-DMZV", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EJNE-NKQW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ENER-GEGN", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EQB4-VVFD", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EVTM-M7G7", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EX93-NJTX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-EZ4C-7PE6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-F35E-GSJC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-F9PU-MYNU", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-FFUV-3JS5", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-FPHE-C95L", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-FXUW-X6U4", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-G3BN-B8KH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-G5CL-B79G", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-G7V5-AM73", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-GEK6-6RC3", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-GFCH-PR3Z", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-GGGY-4RL6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-GL23-6BLM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-GMGF-KUZC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-GTCB-Q59M", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-GVBE-C6JR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-H7UT-8KFZ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-HD6C-6ZMC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-HELU-77PK", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-HP4N-N2YW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-HQZH-2UKW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-HT95-BGUL", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-HTQE-GCLM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-J5YD-Z6JH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-J8R6-RRPT", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-J9K3-4T9U", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-JFWL-8LW9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-JQ7S-U8D9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-JQX8-XSUN", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-K2E5-PLUM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-K379-GAS8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-K3HQ-N8TW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-K7X3-F9CQ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-K8GC-GU8G", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KFJE-P6QK", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KFMW-Z9UK", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KH38-REDY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KN78-MJBY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KU6M-8SYY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KUAA-9M3Y", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KUPB-YDQT", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KURS-FA2N", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KXVT-XQPC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-KXWE-22NF", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-L287-PHB9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-L388-QHWG", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-L6EL-TQ6W", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-L986-ZVDD", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-L9RK-WEH8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LEJW-2TXF", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LMFK-CVG8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LR5U-MLZ4", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LS8F-J6B6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LSPG-J3RS", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LU58-VSYX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LV4G-42WH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LXGB-ZYDL", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-LYC2-VU5P", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-M4QY-E64Y", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-M7PV-2A7B", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-MBQZ-3WGY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-MC74-DLAX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ME7H-PHJ3", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-MJNW-BLCH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-MJV2-P4VT", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-MLJD-S3P5", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-MS3R-39EB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NG7Y-5QQD", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NJCA-24L8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NK5R-DUGF", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NKB2-34GU", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NKHL-ZV75", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NKST-8S6Z", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NQ3W-TYWC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NR74-GFUA", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NSA6-W7FS", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-NWB9-4FKX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-P428-ZXBJ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-P499-V4ZN", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-P8YL-4XRM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-P94Q-H3CU", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-P9UM-CV45", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-P9X9-BRHV", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-PABA-7PD9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-PAHV-9ERX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-PDN3-AHP6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-PFFW-VEQC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-PQP7-7GGR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-PQRQ-K5TD", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-PS5L-9NF6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Q3DM-GPM2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QAW3-CH3Z", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QAZW-J449", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QBEC-3P2L", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QCAX-R7ZQ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QMH8-395Q", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QS2D-GMKQ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QWNM-BCR7", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-QZEV-8SU4", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-R49K-5D76", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-RA3P-S4JR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-RE59-CVCL", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-REAA-QSWC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-REE4-ZEY7", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-RKMN-9PWG", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-RRBE-HNN2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-RSWX-WU5N", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-S55U-J8DN", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SB28-9EXJ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SC43-XN5M", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SHZY-LJ4S", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SJT8-XEG6", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SVKG-ZPUP", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SWAU-D3DT", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SY27-6J2L", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-SYFW-22AZ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-T38A-CBXC", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-T737-W86P", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-T8MK-4GDV", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TB46-RFYY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TBQ3-TUVY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TCA7-4GKU", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TKVS-2TC9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TPXN-LY8H", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TR8H-WBME", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TU5J-FNL8", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TVDQ-F8Q7", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-TWV4-PC9L", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-U9S4-F3WQ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-UEM7-JXB2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-UQB3-ZD9D", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-UR2R-HJFA", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-USDA-AF8Q", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-V4UG-FZQB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-V5E6-9TSP", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-V93P-JD33", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-VAP8-ZDDM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-VC2H-KUDW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-VKP4-HRFE", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-VP3A-ZAXV", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-VPSJ-65PR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-VXY6-2L4S", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-W526-VMET", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-W7CV-DF8G", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WFH9-87H5", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WJFN-YXQM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WLUB-CNSX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WM2A-VTWA", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WMEY-G2PX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WTDL-Y7XX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WTKS-3AZ9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-WZPE-XFCJ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-X4MH-DECZ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-X5SE-Q2DH", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-XANB-GFQU", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-XFRR-ZKXF", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-XG9T-ESTY", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-XKJA-483Q", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-XLGV-D4G4", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-XS26-GJXW", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Y74P-J56Y", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Y7UG-4W8N", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Y8LN-R8DR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YBKQ-G9AB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YDG5-AWL9", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YGHG-ZJFR", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YGRE-M58D", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YLB9-7U4R", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YM8T-ANXB", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YNY3-GTVQ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YQV7-DBZJ", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YR28-QH7Y", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YSLD-BB4U", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YSQ3-EYVM", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-YUJS-V3MG", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Z4XJ-6MQ2", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Z7E7-EQ9R", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Z8JP-JW93", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Z96D-B7US", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-Z96H-E4EX", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ZLAL-63V7", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ZW3J-EVGP", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}, {"code": "CSWG-ZXJS-XED7", "ticket": "CS-WG-IUB-", "name": "", "roll": ""}];
+var CODE_MAP = {};
+TICKETS.forEach(function(t){ CODE_MAP[t.code] = t; });
+
+/* Pure JS SHA-256, so login works offline with no secure-context dependency. */
+function sha256(ascii){
+  function rr(v,a){return (v>>>a)|(v<<(32-a));}
+  var maxWord=Math.pow(2,32), result="";
+  var words=[], asciiBitLength=ascii.length*8;
+  var hash=sha256.h=sha256.h||[], k=sha256.k=sha256.k||[];
+  var primeCounter=k.length, isComposite={};
+  for(var candidate=2;primeCounter<64;candidate++){
+    if(!isComposite[candidate]){
+      for(var i=0;i<313;i+=candidate){isComposite[i]=candidate;}
+      hash[primeCounter]=(Math.pow(candidate,.5)*maxWord)|0;
+      k[primeCounter++]=(Math.pow(candidate,1/3)*maxWord)|0;
+    }
+  }
+  ascii+="\x80";
+  while(ascii.length%64-56) ascii+="\x00";
+  for(var i=0;i<ascii.length;i++){
+    var j=ascii.charCodeAt(i); if(j>>8) return "";
+    words[i>>2]|=j<<((3-i)%4)*8;
+  }
+  words[words.length]=(asciiBitLength/maxWord)|0;
+  words[words.length]=(asciiBitLength);
+  for(var j=0;j<words.length;){
+    var w=words.slice(j,j+=16), oldHash=hash;
+    hash=hash.slice(0,8);
+    for(var i=0;i<64;i++){
+      var w15=w[i-15], w2=w[i-2];
+      var a=hash[0], e=hash[4];
+      var temp1=hash[7]
+        +(rr(e,6)^rr(e,11)^rr(e,25))
+        +((e&hash[5])^((~e)&hash[6]))
+        +k[i]
+        +(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      var temp2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(temp1+temp2)|0].concat(hash);
+      hash[4]=(hash[4]+temp1)|0;
+    }
+    for(var i=0;i<8;i++){hash[i]=(hash[i]+oldHash[i])|0;}
+  }
+  for(var i=0;i<8;i++){
+    for(var j=3;j+1;j--){
+      var b=(hash[i]>>(j*8))&255;
+      result+=((b<16)?0:"")+b.toString(16);
+    }
+  }
+  return result;
+}
+function hashPassword(pw){ return sha256(SALT + ":" + pw); }
+function getHashes(){
+  try{ var c=JSON.parse(localStorage.getItem("ts_pw_hashes")||"{}"); var out={}; ACCOUNTS.forEach(function(a){ out[a]=c[a]||DEFAULT_HASHES[a]; }); return out; }
+  catch(e){ return DEFAULT_HASHES; }
+}
+function loadScanned(){ try{ return JSON.parse(localStorage.getItem("ts_scanned")||"{}"); }catch(e){ return {}; } }
+function saveScanned(s){ localStorage.setItem("ts_scanned", JSON.stringify(s)); }
+function loadLog(){ try{ return JSON.parse(localStorage.getItem("ts_log")||"[]"); }catch(e){ return []; } }
+function saveLog(l){ localStorage.setItem("ts_log", JSON.stringify(l)); }
+function loadBio(){ try{ return JSON.parse(localStorage.getItem("ts_bio")||"{}"); }catch(e){ return {}; } }
+function saveBio(b){ localStorage.setItem("ts_bio", JSON.stringify(b)); }
+function pktNow(){
+  try{ return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Karachi",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date()) + " PKT"; }
+  catch(e){ return new Date().toLocaleString(); }
+}
+function currentUser(){ return sessionStorage.getItem("ts_session") || ""; }
+function showError(msg){ var el=document.getElementById("loginError"); el.textContent=msg; el.style.display="block"; }
+function hideError(){ var el=document.getElementById("loginError"); el.style.display="none"; el.textContent=""; }
+
+function loginAs(user){
+  sessionStorage.setItem("ts_session", user);
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("appView").classList.remove("hidden");
+  document.getElementById("whoami").textContent=user;
+  var isAdmin = (user==="admin");
+  document.getElementById("tabAdmin").classList.toggle("hidden", !isAdmin);
+  showPage("Scanner");
+  renderRecords(); renderAdmin();
+}
+function logout(){
+  sessionStorage.removeItem("ts_session");
+  stopCamera();
+  document.getElementById("loginPass").value="";
+  document.getElementById("appView").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+  hideError();
+  if(typeof refreshBioLoginUI === "function") refreshBioLoginUI();
+}
+document.getElementById("loginBtn").addEventListener("click", function(){
+  var user=document.getElementById("loginUser").value;
+  var pw=document.getElementById("loginPass").value;
+  if(!pw){ showError("Enter the password for " + user + "."); return; }
+  if(hashPassword(pw) === getHashes()[user]){
+    hideError();
+    if(loadBio()[user]){ loginAs(user); }
+    else { pendingEnrolUser=user; showBioEnrol(user); }
+  }
+  else { showError("Wrong password for " + user + ". Try again."); }
+});
+document.getElementById("loginPass").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("loginBtn").click(); });
+document.getElementById("logoutBtn").addEventListener("click", logout);
+
+/* Fingerprint via Android BiometricPrompt bridge.
+   Flow, as the user asked: first time on a device, fingerprint login is
+   NOT offered, password only. After a successful password login, a
+   prompt asks "Do you want to register your fingerprint?" with Yes/No.
+   Yes runs the native BiometricPrompt, enrols that account on this
+   phone (stored per account in localStorage), and completes the login.
+   Next time the app opens, the fingerprint option appears by itself on
+   the login screen for every enrolled account, no password needed. */
+var bioMode=null; /* 'enrol' | 'login' | null */
+var pendingEnrolUser=null;
+function deviceName(){
+  if(window.AndroidBiometric && AndroidBiometric.getDeviceName){ try{ return AndroidBiometric.getDeviceName(); }catch(e){} }
+  return "This device";
+}
+function isBioEnrolled(user){ var b=loadBio(); return !!(b && b[user]); }
+function webauthnAvailable(){
+  return !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+}
+function b64url(buf){
+  var b=new Uint8Array(buf); var str="";
+  for(var i=0;i<b.length;i++) str+=String.fromCharCode(b[i]);
+  return btoa(str).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlToBuf(str){
+  str=str.replace(/-/g,"+").replace(/_/g,"/");
+  while(str.length%4) str+="=";
+  var bin=atob(str); var b=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
+  return b.buffer;
+}
+async function webAuthnEnrol(user){
+  var challenge=crypto.getRandomValues(new Uint8Array(32));
+  var cred=await navigator.credentials.create({publicKey:{
+    challenge:challenge, rp:{name:"Ticket Scanner", id:location.hostname},
+    user:{id:new TextEncoder().encode(user), name:user, displayName:user},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:"platform", userVerification:"required"},
+    timeout:60000, attestation:"none"}});
+  return cred.id;
+}
+async function webAuthnLogin(user){
+  var bio=loadBio(); var entry=bio[user];
+  if(!entry || !entry.credId) throw new Error("No passkey registered for " + user + " on this device.");
+  var challenge=crypto.getRandomValues(new Uint8Array(32));
+  await navigator.credentials.get({publicKey:{
+    challenge:challenge,
+    allowCredentials:[{type:"public-key", id:b64urlToBuf(entry.credId)}],
+    userVerification:"required", timeout:60000}});
+  return true;
+}
+function bioAvailable(){
+  if(window.AndroidBiometric){ try{ return String(AndroidBiometric.isAvailable()); }catch(e){ return "error"; } }
+  if(webauthnAvailable()) return "available-webauthn";
+  return "no_bridge";
+}
+function bioAvailMessage(avail){
+  if(avail==="no_hardware") return "This device has no biometric hardware, so fingerprint login is not available. Use the password.";
+  if(avail==="not_enrolled") return "No fingerprint is enrolled on this device. Enrol a fingerprint in the phone settings first, then try again.";
+  if(avail==="not_secure") return "Set a screen lock on this device first, then try fingerprint login.";
+  if(avail==="no_bridge") return "Fingerprint login is available only on a phone with biometric hardware, in the Android app or on this web app over HTTPS. Use the password to sign in here.";
+  return "Fingerprint is not available on this device (" + avail + "). Use the password.";
+}
+async function startBioAuth(user, mode){
+  hideError();
+  var avail=bioAvailable();
+  if(avail.indexOf("available")!==0){
+    if(mode==="enrol"){ showBioEnrolError(bioAvailMessage(avail)); }
+    else { showError(bioAvailMessage(avail)); }
+    return false;
+  }
+  bioMode=mode;
+  if(window.AndroidBiometric){
+    try{ AndroidBiometric.authenticate(user); return true; }
+    catch(e){
+      bioMode=null;
+      if(mode==="enrol"){ showBioEnrolError("Fingerprint could not start: " + e.message); }
+      else { showError("Fingerprint could not start: " + e.message); }
+      return false;
+    }
+  }
+  /* Web: WebAuthn passkey (fingerprint / face / PIN) */
+  try{
+    if(mode==="enrol"){
+      var credId=await webAuthnEnrol(user);
+      var bio=loadBio(); bio[user]={device:deviceName(), date:pktNow(), credId:credId, webAuthn:true}; saveBio(bio);
+    } else {
+      await webAuthnLogin(user);
+    }
+    window.__bioSuccess(user);
+    return true;
+  }catch(e){
+    bioMode=null;
+    var msg=(e && e.name==="NotAllowedError") ? "Fingerprint was cancelled." : ("Fingerprint could not start: " + (e && e.message ? e.message : e));
+    if(mode==="enrol"){ showBioEnrolError(msg); }
+    else { showError(msg); }
+    return false;
+  }
+}
+/* Login screen fingerprint UI: shown ONLY for accounts already enrolled
+   on this phone. First-time accounts see password login only. */
+function refreshBioLoginUI(){
+  var sel=document.getElementById("loginUser");
+  var user=sel ? sel.value : "";
+  var bio=loadBio();
+  var enrolled=ACCOUNTS.filter(function(a){ return bio[a]; });
+  var quick=document.getElementById("bioQuick");
+  var list=document.getElementById("bioQuickList");
+  if(quick && list){
+    if(enrolled.length){
+      quick.classList.remove("hidden");
+      list.innerHTML="";
+      enrolled.forEach(function(a){
+        var b=document.createElement("button");
+        b.type="button"; b.className="blue"; b.textContent=a + " - Fingerprint";
+        b.addEventListener("click", function(){ startBioAuth(a, "login"); });
+        list.appendChild(b);
+      });
+    } else { quick.classList.add("hidden"); list.innerHTML=""; }
+  }
+  var note=document.getElementById("bioNote");
+  if(note){
+    note.textContent = enrolled.length
+      ? "Fingerprint is registered for " + enrolled.join(", ") + " on this phone. Tap it below to sign in with fingerprint, no password needed."
+      : "First time on a device, sign in with your account and password. After that you will be asked if you want to register your fingerprint. Password login always stays available as fallback.";
+  }
+}
+document.getElementById("loginUser").addEventListener("change", refreshBioLoginUI);
+/* Enrol prompt after a first password login */
+function showBioEnrol(user){
+  var m=document.getElementById("bioEnrolModal"); if(!m) return;
+  document.getElementById("bioEnrolText").textContent="Do you want to register your fingerprint for " + user + " on this phone?";
+  var err=document.getElementById("bioEnrolError"); err.style.display="none"; err.textContent="";
+  m.classList.remove("hidden");
+}
+function showBioEnrolError(msg){
+  var m=document.getElementById("bioEnrolModal"); if(m) m.classList.remove("hidden");
+  var err=document.getElementById("bioEnrolError"); if(err){ err.textContent=msg; err.style.display="block"; }
+}
+function hideBioEnrol(){ var m=document.getElementById("bioEnrolModal"); if(m) m.classList.add("hidden"); }
+document.getElementById("bioEnrolYes").addEventListener("click", function(){
+  var user=pendingEnrolUser; if(!user){ hideBioEnrol(); return; }
+  hideBioEnrol();
+  startBioAuth(user, "enrol");
+});
+document.getElementById("bioEnrolNo").addEventListener("click", function(){
+  var user=pendingEnrolUser; pendingEnrolUser=null; bioMode=null;
+  hideBioEnrol();
+  if(user) loginAs(user);
+});
+window.__bioSuccess=function(user){
+  if(ACCOUNTS.indexOf(user)<0) return;
+  var mode=bioMode; bioMode=null;
+  var bio=loadBio();
+  if(!bio[user]){ bio[user]={device: deviceName(), date: pktNow()}; saveBio(bio); }
+  if(mode==="enrol"){ pendingEnrolUser=null; hideBioEnrol(); }
+  hideError(); refreshBioLoginUI(); loginAs(user);
+};
+window.__bioError=function(msg){
+  var mode=bioMode; bioMode=null;
+  if(mode==="enrol"){
+    /* Enrolment failed or was cancelled: stay on the prompt so the user
+       can try Yes again, or tap No to continue into the app. */
+    showBioEnrolError("Fingerprint registration failed: " + msg);
+  } else {
+    showError("Fingerprint login failed: " + msg);
+  }
+};
+
+/* Tabs */
+function showPage(name){
+  document.getElementById("pageScanner").classList.toggle("hidden", name!=="Scanner");
+  document.getElementById("pageRecords").classList.toggle("hidden", name!=="Records");
+  document.getElementById("pageAdmin").classList.toggle("hidden", name!=="Admin");
+  document.getElementById("pageCredits").classList.toggle("hidden", name!=="Credits");
+  document.getElementById("tabScanner").classList.toggle("active", name==="Scanner");
+  document.getElementById("tabRecords").classList.toggle("active", name==="Records");
+  document.getElementById("tabAdmin").classList.toggle("active", name==="Admin");
+  document.body.classList.toggle("credits-open", name==="Credits");
+  if(name==="Records") renderRecords();
+  if(name==="Admin"){ renderAdmin(); refreshBackendStatus(); }
+}
+document.getElementById("tabScanner").addEventListener("click", function(){ showPage("Scanner"); });
+document.getElementById("tabRecords").addEventListener("click", function(){ showPage("Records"); });
+document.getElementById("tabAdmin").addEventListener("click", function(){ showPage("Admin"); });
+/* Credits page: opened from the Contact Support icon button at the
+   bottom of the app, closed with its Back button. */
+document.getElementById("supportBtn").addEventListener("click", function(){ showPage("Credits"); });
+document.getElementById("creditsBackBtn").addEventListener("click", function(){ showPage("Scanner"); });
+
+/* Code normalisation and auto-hyphen */
+function normalise(raw){
+  var s=(raw||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(s.indexOf("CSWG")===0) s=s.slice(4);
+  if(s.length>12) s=s.slice(0,12);
+  var out="CSWG";
+  if(s.length>0) out+="-"+s.slice(0,4);
+  if(s.length>4) out+="-"+s.slice(4,8);
+  if(s.length>8) out+="-"+s.slice(8,12);
+  return out;
+}
+var manual=document.getElementById("manualCode");
+manual.addEventListener("input", function(){
+  var pos=manual.selectionStart;
+  manual.value=normalise(manual.value);
+});
+/* Tapping the manual code field stops the camera: typing and scanning
+   never run at the same time, and the camera never restarts by itself,
+   only when the user taps Start Camera again. */
+manual.addEventListener("focus", function(){
+  if(scanning){ stopCamera(); setStatus("Camera stopped for manual entry. Tap the camera button to scan again."); }
+  setTimeout(function(){ try{ manual.scrollIntoView({block:"nearest"}); }catch(e){} }, 150);
+});
+document.getElementById("checkBtn").addEventListener("click", function(){ handleCode(manual.value); });
+
+var awaitingNext=false;
+function showCamVerdict(text, kind){
+  var ov=document.getElementById("camVerdict");
+  var t=document.getElementById("camVerdictText");
+  t.textContent=text;
+  t.className="camverdict-text" + (kind==="used" ? " used" : "");
+  ov.classList.remove("hidden");
+  awaitingNext=true;
+  setScanState("Tap Scan Next for the next ticket.");
+}
+function hideCamVerdict(){
+  var ov=document.getElementById("camVerdict");
+  if(ov) ov.classList.add("hidden");
+  awaitingNext=false;
+}
+document.getElementById("scanNextBtn").addEventListener("click", function(){
+  hideCamVerdict();
+  var cwN=document.querySelector(".camwrap"); if(cwN) cwN.classList.remove("sweeping");
+  scanCooldownUntil=Date.now()+600;
+  setScanState("Scanning... point the QR inside the gold frame");
+});
+/* Already Used beep-beep: two short beeps, built-in Web Audio only, no
+   file, no internet. Plays on ALREADY USED only, never on VALID. */
+var audioCtx=null;
+function ensureAudio(){
+  try{
+    if(!audioCtx){ var AC=window.AudioContext||window.webkitAudioContext; if(AC) audioCtx=new AC(); }
+    if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+  }catch(e){}
+  return audioCtx;
+}
+document.addEventListener("pointerdown", function(){ ensureAudio(); });
+function beepOnce(ctx, when, freq, dur){
+  var o=ctx.createOscillator(), g=ctx.createGain();
+  o.type="square"; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(0.25, when+0.015);
+  g.gain.setValueAtTime(0.25, when+dur-0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, when+dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(when); o.stop(when+dur+0.05);
+}
+function playAlreadyUsedBeep(){
+  var ctx=ensureAudio(); if(!ctx) return;
+  try{
+    var t=ctx.currentTime+0.02;
+    beepOnce(ctx, t, 880, 0.14);
+    beepOnce(ctx, t+0.20, 880, 0.14);
+  }catch(e){}
+}
+var verdictTimer=null;
+function showVerdict(kind, title, detail){
+  var v=document.getElementById("verdict");
+  v.className="show "+kind;
+  document.getElementById("verdictTitle").textContent=title;
+  document.getElementById("verdictDetail").textContent=detail;
+  if(verdictTimer) clearTimeout(verdictTimer);
+  verdictTimer=setTimeout(function(){ v.classList.remove("show"); }, 2000);
+}
+/* ---- ONLINE BACKEND: one Google Sheet for app and web ----
+   GitHub Pages: this static copy calls the live Vercel API at
+   https://qr-ticket-scanner.vercel.app/api for /scan and /stats.
+   APK: https://qr-ticket-scanner.vercel.app/api (Vercel).
+   The Vercel API forwards to the Apps Script web app when
+   APPS_SCRIPT_URL is set (live write to the sheet). Until Yalmaz
+   deploys Apps Script, it validates against the sheet CSV
+   (read-only mode) and the scan is marked Used on this device only.
+   A backend check runs once at load; if it fails, scans stay local,
+   exactly as before, with no delay at the gate. */
+var BACKEND_BASE = "https://qr-ticket-scanner.vercel.app/api";
+var backendOnline = false, backendMode = "offline", backendStats = null;
+async function backendFetch(path, body, timeoutMs){
+  try{
+    var ctrl=new AbortController(); var to=setTimeout(function(){ctrl.abort();}, timeoutMs||4000);
+    var opts={method: body ? "POST" : "GET", signal: ctrl.signal};
+    if(body){ opts.headers={"Content-Type":"application/json"}; opts.body=JSON.stringify(body); }
+    var r=await fetch(BACKEND_BASE + path, opts); clearTimeout(to);
+    if(!r.ok) return null; return await r.json();
+  }catch(e){ return null; }
+}
+async function refreshBackendStatus(){
+  var data=await backendFetch("/stats", null, 5000);
+  var banner=document.getElementById("backendBanner");
+  var statusEl=document.getElementById("backendStatus");
+  if(data && data.ok){
+    backendOnline=true; backendMode=data.mode||"read-only"; backendStats=data;
+    var t="Online, sheet connected: " + data.total + " tickets, " + data.used + " used, " + data.remaining + " remaining";
+    if(backendMode==="apps-script") t+=" (live write to Google Sheet)";
+    else t+=" (read-only: Apps Script not deployed yet, scans are validated against the sheet and marked Used on this device only)";
+    if(banner) banner.textContent=t;
+    if(statusEl) statusEl.innerHTML="<b>Sheet connection:</b> " + t;
+    var st=document.getElementById("statTotal"); if(st) st.textContent=String(data.total);
+    var ss=document.getElementById("statScanned"); if(ss) ss.textContent=String(data.used);
+    var sr=document.getElementById("statRemaining"); if(sr) sr.textContent=String(data.remaining);
+  } else {
+    backendOnline=false; backendMode="offline";
+    if(banner) banner.textContent="Offline mode: sheet not reachable, scans are saved on this device only.";
+    if(statusEl) statusEl.innerHTML="<b>Sheet connection:</b> offline, scans are saved on this device only.";
+  }
+}
+function handleCodeOnlineResult(code, user, res, log){
+  var t=CODE_MAP[code];
+  var now=pktNow();
+  if(!res || !res.ok){
+    showVerdict("invalid","INVALID", code + " is not in the ticket list.");
+    log.unshift({code:code, ticket:"", name:"", roll:"", result:"INVALID", time:now, by:user});
+    saveLog(log); renderRecords(); return;
+  }
+  if(res.status==="Already Used"){
+    var scanned=loadScanned();
+    scanned[code]={time:res.scannedAt||now, by:res.scannedBy||user, ticket:res.ticketNo||(t?t.ticket:"")};
+    saveScanned(scanned);
+    showVerdict("used","ALREADY USED", code + " already entered at " + (res.scannedAt||"") + " by " + (res.scannedBy||"") + ".");
+    playAlreadyUsedBeep();
+    if(scanning) showCamVerdict("ALREADY SCANNED","used");
+    log.unshift({code:code, ticket:res.ticketNo||"", name:res.name||"", roll:res.rollNo||"", result:"ALREADY USED", time:now, by:user});
+    saveLog(log); renderRecords(); return;
+  }
+  /* Valid, written to the sheet by the backend (or validated read-only) */
+  var scanned2=loadScanned();
+  scanned2[code]={time:res.scannedAt||now, by:res.scannedBy||user, ticket:res.ticketNo||(t?t.ticket:"")};
+  saveScanned(scanned2);
+  log.unshift({code:code, ticket:res.ticketNo||"", name:res.name||"", roll:res.rollNo||"", result:"VALID", time:now, by:user});
+  saveLog(log);
+  showVerdict("valid","VALID", code + " entered at " + (res.scannedAt||now) + " by " + (res.scannedBy||user) + ".");
+  if(scanning) showCamVerdict("VALID","valid");
+  renderRecords(); renderAdmin();
+}
+async function handleCode(raw){
+  var code=normalise(raw);
+  var user=currentUser() || "unknown";
+  var log=loadLog();
+  /* Already scanned on THIS device? Answer from the device at once, so a
+     second scan is ALREADY USED even in read-only mode (where the sheet
+     has not changed yet) and without an extra backend call. */
+  var already=loadScanned()[code];
+  if(already){
+    showVerdict("used","ALREADY USED", code + " already entered at " + already.time + " by " + already.by + ".");
+    playAlreadyUsedBeep();
+    if(scanning) showCamVerdict("ALREADY SCANNED","used");
+    log.unshift({code:code, ticket:already.ticket||"", name:"", roll:"", result:"ALREADY USED", time:pktNow(), by:user});
+    saveLog(log); renderRecords(); return;
+  }
+  if(backendOnline){
+    var res=await backendFetch("/scan", {code:code, scanner:user}, 4000);
+    if(res){ handleCodeOnlineResult(code, user, res, log); return; }
+    backendOnline=false; /* fall through to local on a failed call */
+  }
+  handleCodeLocal(code, user, log);
+}
+function handleCodeLocal(code, user, log){
+  var scanned=loadScanned();
+  var t=CODE_MAP[code];
+  var now=pktNow();
+  if(!t){
+    showVerdict("invalid","INVALID", code + " is not in the ticket list.");
+    log.unshift({code:code, ticket:"", name:"", roll:"", result:"INVALID", time:now, by:user});
+    saveLog(log); renderRecords(); return;
+  }
+  if(scanned[code]){
+    showVerdict("used","ALREADY USED", code + " already entered at " + scanned[code].time + " by " + scanned[code].by + ".");
+    playAlreadyUsedBeep();
+    if(scanning) showCamVerdict("ALREADY SCANNED","used");
+    log.unshift({code:code, ticket:t.ticket, name:t.name, roll:t.roll, result:"ALREADY USED", time:now, by:user});
+    saveLog(log); renderRecords(); return;
+  }
+  scanned[code]={time:now, by:user, ticket:t.ticket};
+  saveScanned(scanned);
+  log.unshift({code:code, ticket:t.ticket, name:t.name, roll:t.roll, result:"VALID", time:now, by:user});
+  saveLog(log);
+  showVerdict("valid","VALID", code + " entered at " + now + " by " + user + ".");
+  if(scanning) showCamVerdict("VALID","valid");
+  renderRecords(); renderAdmin();
+}
+
+/* Camera: the stream NEVER stops on a detection. A scan shows ONE small
+   toast at the bottom of the screen for 2 seconds, then it hides itself.
+   The camera keeps running, ready for the next ticket. */
+var stream=null, scanning=false, detector=null;
+var scanCanvas=document.createElement("canvas");
+var scanCtx=scanCanvas.getContext("2d");
+var scanCooldownUntil=0, framesChecked=0, lastRestartAt=0, pauseGuardAttached=false;
+function setStatus(s){ var el=document.getElementById("scanStatus"); if(el) el.textContent=s; }
+function setScanState(s){ var el=document.getElementById("scanState"); if(el) el.textContent=s; }
+function updateScanTravel(){ var cw=document.querySelector(".camwrap"); if(cw) cw.style.setProperty("--scan-travel", Math.round(cw.clientHeight*0.74)+"px"); }
+window.addEventListener("resize", updateScanTravel);
+/* Keyboard detection: visualViewport shrinks when the keyboard opens even
+   if the layout viewport does not. fullH is the tallest height ever seen
+   (keyboard closed). Below 80% of it, the keyboard is open. */
+var kbdOpen=false, fullH=window.innerHeight;
+function updateKbdMode(){
+  var vv=window.visualViewport;
+  var visH=vv ? vv.height : window.innerHeight;
+  if(window.innerHeight>fullH) fullH=window.innerHeight;
+  var open=visH < fullH*0.8;
+  if(open!==kbdOpen){ kbdOpen=open; document.body.classList.toggle("kbd-open", open); }
+}
+if(window.visualViewport){ window.visualViewport.addEventListener("resize", updateKbdMode); window.visualViewport.addEventListener("scroll", updateKbdMode); }
+window.addEventListener("resize", updateKbdMode);
+function attachPauseGuard(video){
+  if(pauseGuardAttached) return; pauseGuardAttached=true;
+  video.addEventListener("pause", function(){
+    if(scanning && stream && stream.getTracks().some(function(t){ return t.readyState==="live"; })){
+      video.play().catch(function(){});
+    }
+  });
+  video.addEventListener("playing", function(){
+    if(scanning) setScanState("Scanning... point the QR inside the gold frame");
+  });
+}
+async function startCamera(){
+  ensureAudio();
+  stopCamera();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment", width:{ideal:1280}, height:{ideal:720}}, audio:false});
+    var video=document.getElementById("video");
+    video.srcObject=stream;
+    video.muted=true; video.playsInline=true;
+    attachPauseGuard(video);
+    try{ await video.play(); }
+    catch(e){ try{ await new Promise(function(r){ setTimeout(r,300); }); await video.play(); }catch(e2){} }
+    scanning=true; scanCooldownUntil=0; framesChecked=0; /* Dark / light theme. Dark is the default, as now. Choice is saved per phone. */
+updateScanTravel();
+    var cw=document.querySelector(".camwrap"); if(cw){ cw.classList.add("scanning"); cw.classList.remove("sweeping"); cw.classList.remove("off"); }
+    updateCamToggle();
+    if("BarcodeDetector" in window){
+      try{ detector=new BarcodeDetector({formats:["qr_code"]}); setStatus("Camera: on. BarcodeDetector active."); }
+      catch(e){ detector=null; setStatus("Camera: on. jsQR fallback active."); }
+    } else { detector=null; setStatus("Camera: on. jsQR fallback active."); }
+    setScanState("Scanning... point the QR inside the gold frame");
+    requestAnimationFrame(scanLoop);
+  }catch(e){ scanning=false; var cw2=document.querySelector(".camwrap"); if(cw2){ cw2.classList.remove("scanning"); cw2.classList.remove("sweeping"); cw2.classList.add("off"); } updateCamToggle(); setStatus("Camera could not start: " + e.message + ". Use manual entry."); setScanState("Camera could not start"); }
+}
+function stopCamera(){
+  scanning=false; sweepInProgress=false; hideCamVerdict();
+  var cw=document.querySelector(".camwrap"); if(cw){ cw.classList.remove("scanning"); cw.classList.remove("sweeping"); cw.classList.add("off"); }
+  updateCamToggle();
+  if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream=null; }
+  var v=document.getElementById("video"); if(v){ try{ v.pause(); }catch(e){} v.srcObject=null; }
+  setScanState("Camera is off. Tap the camera button to scan.");
+}
+/* Watchdog: if the video element ever pauses or the track dies while we are
+   supposed to be scanning, restart the camera instead of showing the play button. */
+setInterval(function(){
+  if(!scanning) return;
+  var video=document.getElementById("video");
+  var tracksLive = stream && stream.getTracks().some(function(t){ return t.readyState==="live"; });
+  if(!tracksLive || !video.srcObject || video.paused){
+    if(Date.now()-lastRestartAt>2000){ lastRestartAt=Date.now(); setScanState("Camera paused, restarting..."); startCamera(); }
+  }
+},1000);
+function detectWithTimeout(video, ms){
+  return Promise.race([
+    detector.detect(video),
+    new Promise(function(res){ setTimeout(function(){ res(null); }, ms); })
+  ]);
+}
+function jsqrOnCanvas(w,h){
+  try{
+    var img=scanCtx.getImageData(0,0,w,h);
+    var res=jsQR(img.data, img.width, img.height, {inversionAttempts:"attemptBoth"});
+    return res ? res.data : "";
+  }catch(e){ return ""; }
+}
+async function tryDetect(video){
+  var found="";
+  if(detector){
+    /* Native detector runs off the main thread, so never run heavy jsQR
+       on the same frames: that is what made the red scan line stutter. */
+    try{ var codes=await detectWithTimeout(video, 700); if(codes && codes.length) found=codes[0].rawValue||""; }catch(e){}
+    return found;
+  }
+  if(typeof jsQR!=="function") return "";
+  var vw=video.videoWidth||0, vh=video.videoHeight||0;
+  if(!vw||!vh) return "";
+  var scale=Math.min(1, 480/vw);
+  var w=Math.round(vw*scale), h=Math.round(vh*scale);
+  scanCanvas.width=w; scanCanvas.height=h;
+  scanCtx.drawImage(video,0,0,w,h);
+  found=jsqrOnCanvas(w,h);
+  if(found) return found;
+  /* Second pass: a square crop matching the square scan frame on screen. */
+  var cw=Math.round(Math.min(vw,vh)*0.76), ch=cw;
+  var cx=Math.round((vw-cw)/2), cy=Math.round((vh-ch)/2);
+  var tw=480, th=480;
+  scanCanvas.width=tw; scanCanvas.height=th;
+  scanCtx.drawImage(video,cx,cy,cw,ch,0,0,tw,th);
+  found=jsqrOnCanvas(tw,th);
+  return found;
+}
+var lastDetectAt=0, sweepInProgress=false;
+async function scanLoop(){
+  if(!scanning) return;
+  try{
+    var now=performance.now();
+    var video=document.getElementById("video");
+    if(!awaitingNext && !sweepInProgress && now-lastDetectAt>=300 && video && video.readyState===video.HAVE_ENOUGH_DATA && !video.paused && Date.now()>=scanCooldownUntil){
+      lastDetectAt=now;
+      var found="";
+      try{ found=await tryDetect(video); }catch(e){ found=""; }
+      framesChecked++;
+      if(framesChecked%4===0){ setScanState("Scanning... " + framesChecked + " frames checked"); }
+      if(found){
+        /* One single red sweep top-to-bottom over the QR, then the line
+           hides and only then the result is shown. Plus one short buzz. */
+        sweepInProgress=true;
+        scanCooldownUntil=Date.now()+2500;
+        try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+        var cwQ=document.querySelector(".camwrap"); if(cwQ) cwQ.classList.add("sweeping");
+        var foundCode=found;
+        setTimeout(function(){
+          var cwS=document.querySelector(".camwrap"); if(cwS) cwS.classList.remove("sweeping");
+          handleCode(foundCode);
+          sweepInProgress=false;
+          if(!awaitingNext) setScanState("Scanned. Camera still on, ready for the next ticket.");
+          setStatus("Scanned: " + normalise(foundCode) + ". Camera is still on, ready for the next scan.");
+        }, 950);
+      }
+    }
+  }catch(e){
+    /* One bad frame must never kill the loop. */
+  }
+  if(scanning) requestAnimationFrame(scanLoop);
+}
+/* ONE toggle icon button: tap once to start, tap again and the icon changes to stop. */
+var camToggleBtn=document.getElementById("camToggleBtn");
+var camToggleLabel=document.getElementById("camToggleLabel");
+function updateCamToggle(){
+  if(scanning){ camToggleBtn.innerHTML="&#9632;"; camToggleBtn.classList.add("on"); camToggleBtn.setAttribute("aria-label","Stop Camera"); camToggleLabel.textContent="Stop Camera"; }
+  else { camToggleBtn.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>'; camToggleBtn.classList.remove("on"); camToggleBtn.setAttribute("aria-label","Start Camera"); camToggleLabel.textContent="Start Camera"; }
+}
+camToggleBtn.addEventListener("click", function(){
+  if(scanning){ stopCamera(); setStatus("Camera: stopped."); }
+  else { startCamera(); }
+});
+/* Keyboard-mode camera icon (above the manual code entry): tapping it
+   dismisses the keyboard and opens the camera again. The keyboard
+   closing removes kbd-open, so the camera square comes back. */
+document.getElementById("kbdCamBtn").addEventListener("click", function(){
+  try{ if(document.activeElement) document.activeElement.blur(); }catch(e){}
+  startCamera();
+});
+/* Records */
+function renderRecords(){
+  var scanned=loadScanned();
+  var el=document.getElementById("enteredCount"); if(el) el.textContent=String(Object.keys(scanned).length);
+  var log=loadLog();
+  var list=document.getElementById("logList"); if(!list) return;
+  if(!log.length){ list.innerHTML="<p class='muted'>No scans yet on this device.</p>"; return; }
+  var h="";
+  log.forEach(function(e){
+    h+="<div class='logitem'><b>"+e.result+"</b> " + e.code + "<br><span class='muted'>Ticket: " + (e.ticket||"-") + " | " + e.time + " | by " + e.by + "</span></div>";
+  });
+  list.innerHTML=h;
+}
+function buildCsv(){
+  var log=loadLog();
+  var rows=[["Ticket No","Qr Code","Name","Roll No","Result","Scanned at","Scanned By ID"]];
+  log.slice().reverse().forEach(function(e){ rows.push([e.ticket||"", e.code, e.name||"", e.roll||"", e.result, e.time, e.by]); });
+  return rows.map(function(r){ return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(","); }).join("\r\n");
+}
+document.getElementById("exportBtn").addEventListener("click", function(){
+  var csv=buildCsv();
+  var blob=new Blob([csv], {type:"text/csv"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="ticket-scan-log.csv"; document.body.appendChild(a); a.click();
+  setTimeout(function(){ document.body.removeChild(a); }, 500);
+  document.getElementById("exportNote").textContent="CSV exported. If the download did not start in this WebView, use Copy CSV and paste it into a file.";
+});
+document.getElementById("copyBtn").addEventListener("click", function(){
+  var csv=buildCsv();
+  function done(ok){ document.getElementById("exportNote").textContent = ok ? "CSV copied to clipboard." : "Copy failed. Long-press the log to copy it manually."; }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(csv).then(function(){done(true);}, function(){done(false);}); }
+  else { done(false); }
+});
+
+/* Admin */
+function renderAdmin(){
+  var scanned=loadScanned();
+  var s=document.getElementById("statScanned"); if(s) s.textContent=String(Object.keys(scanned).length);
+  var r=document.getElementById("statRemaining"); if(r) r.textContent=String(300-Object.keys(scanned).length);
+  var bio=loadBio();
+  var h="";
+  ACCOUNTS.forEach(function(a){
+    var b=bio[a];
+    h+="<div class='logitem'><b>"+a+"</b> " + (b ? "<span class='badge yes'>Fingerprint enrolled</span> Device: " + b.device + " | " + b.date : "<span class='badge no'>Not enrolled</span>") +
+      (b ? " <button class='danger' data-bio-remove='"+a+"' style='min-height:36px;padding:6px 10px'>Remove</button>" : "") + "</div>";
+  });
+  var bl=document.getElementById("bioList"); if(bl) bl.innerHTML=h;
+  bl.querySelectorAll("[data-bio-remove]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var bio2=loadBio(); delete bio2[btn.getAttribute("data-bio-remove")]; saveBio(bio2); renderAdmin();
+    });
+  });
+}
+document.getElementById("adminSearch").addEventListener("focus", function(){
+  if(scanning){ stopCamera(); setStatus("Camera stopped for manual entry. Tap the camera button to scan again."); }
+});
+document.getElementById("adminSearchBtn").addEventListener("click", function(){
+  var code=normalise(document.getElementById("adminSearch").value);
+  var t=CODE_MAP[code];
+  var el=document.getElementById("adminSearchResult");
+  if(!t){ el.textContent=code + ": not in the ticket list."; return; }
+  var scanned=loadScanned();
+  el.textContent = t.ticket + " " + code + ": " + (scanned[code] ? ("USED, entered at " + scanned[code].time + " by " + scanned[code].by) : "Unused, not yet scanned on this device") + ".";
+});
+document.getElementById("pwChangeBtn").addEventListener("click", function(){
+  var user=document.getElementById("pwUser").value;
+  var n=document.getElementById("pwNew").value, c=document.getElementById("pwConfirm").value;
+  var msg=document.getElementById("pwMsg");
+  if(!n || n.length<4){ msg.textContent="Choose a new password of at least 4 characters."; return; }
+  if(n!==c){ msg.textContent="The two passwords do not match."; return; }
+  var stored={}; try{ stored=JSON.parse(localStorage.getItem("ts_pw_hashes")||"{}"); }catch(e){}
+  stored[user]=hashPassword(n); localStorage.setItem("ts_pw_hashes", JSON.stringify(stored));
+  document.getElementById("pwNew").value=""; document.getElementById("pwConfirm").value="";
+  msg.textContent="Password changed for " + user + ".";
+});
+
+/* Theme lives in localStorage and is applied on load, before the login
+   view is shown, so login always follows the theme set inside the app.
+   There is no theme button on the login page. */
+function setTheme(t){ document.body.classList.toggle("light", t==="light"); try{ localStorage.setItem("ts_theme", t); }catch(e){} var lbl=(t==="light" ? "Dark theme" : "Light theme"); var a=document.getElementById("themeToggleApp"); if(a) a.textContent=lbl; }
+function toggleTheme(){ setTheme(document.body.classList.contains("light") ? "dark" : "light"); }
+var _ttA=document.getElementById("themeToggleApp"); if(_ttA) _ttA.addEventListener("click", toggleTheme);
+try{ var _saved=localStorage.getItem("ts_theme"); if(_saved==="light" || _saved==="dark") setTheme(_saved); else setTheme("dark"); }catch(e){ setTheme("dark"); }
+updateScanTravel();
+updateKbdMode(); refreshBackendStatus();
+if(typeof refreshBioLoginUI === "function") refreshBioLoginUI();
+/* Restore session if this WebView reload keeps it */
+if(currentUser() && ACCOUNTS.indexOf(currentUser())>=0){ loginAs(currentUser()); }
+renderRecords();
+</script>
+</body>
+</html>
