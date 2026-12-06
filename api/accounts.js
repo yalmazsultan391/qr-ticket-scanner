@@ -28,6 +28,15 @@ async function viaAppsScript(body) {
   return res.json();
 }
 
+/* Apps Script Version 3 answers any unknown action with
+   { ok: false, message: "Unknown action." }. That is NOT a real
+   login failure, it means Version 4 is not deployed yet, so the
+   shared store is unavailable. */
+function unknownAction(out) {
+  return out && out.message === "Unknown action.";
+}
+const NOT_DEPLOYED = { ok: false, shared: false, message: "Shared accounts are not connected yet (Apps Script Version 4 is not deployed)." };
+
 module.exports = async (req, res) => {
   if (req.method === "OPTIONS") { send(res, 200, { ok: true }); return; }
   try {
@@ -58,7 +67,7 @@ module.exports = async (req, res) => {
         return send(res, 200, { ok: false, shared: true, message: "Wrong username or password." });
       }
       const out = await viaAppsScript({ action: "accounts_login", username, hash });
-      if (!out) return send(res, 200, { ok: false, shared: false, message: "Shared accounts are not connected yet." });
+      if (!out || unknownAction(out)) return send(res, 200, NOT_DEPLOYED);
       return send(res, 200, { ok: !!out.ok, shared: true, role: out.role || null, username: out.username || null, message: out.message || "" });
     }
 
@@ -90,7 +99,7 @@ module.exports = async (req, res) => {
         role: String(body.role || "gate").toLowerCase() === "admin" ? "admin" : "gate",
         hash,
       });
-      if (!out) return send(res, 200, { ok: false, shared: false, message: "Shared accounts are not connected yet." });
+      if (!out || unknownAction(out)) return send(res, 200, NOT_DEPLOYED);
       return send(res, 200, { ok: !!out.ok, shared: true, username: out.username || username, role: out.role || null, message: out.message || "" });
     }
 
