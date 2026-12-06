@@ -277,8 +277,9 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
       <div id="createAcctMsg" class="muted" style="margin-top:8px"></div>
       <h3>Accounts</h3>
       <div id="acctList" class="muted">Loading accounts&hellip;</div>
-      <h3>Change an account password</h3>
-      <label>Account<br><select id="pwUser"><option value="gate1">gate1</option><option value="gate2">gate2</option><option value="gate3">gate3</option><option value="gate4">gate4</option><option value="admin">admin</option></select></label>
+      <h3>Change admin password</h3>
+      <p class="muted">Only the admin account password can be changed here, and only from this Admin Dashboard. Gate accounts have no password change option.</p>
+      <p>Admin account: <b id="pwAdminName"></b></p>
       <div style="height:10px"></div>
       <label>New password<br><input id="pwNew" type="password" placeholder="New password"></label>
       <div style="height:10px"></div>
@@ -345,6 +346,9 @@ var SHARED_ACCOUNTS_ON = false;
 var LOCAL_ACCOUNTS = {};
 try{ LOCAL_ACCOUNTS = JSON.parse(localStorage.getItem("ts_custom_accounts")||"{}"); }catch(e){ LOCAL_ACCOUNTS = {}; }
 function saveLocalAccounts(){ try{ localStorage.setItem("ts_custom_accounts", JSON.stringify(LOCAL_ACCOUNTS)); }catch(e){} }
+var LOCAL_DELETED = [];
+try{ LOCAL_DELETED = JSON.parse(localStorage.getItem("ts_deleted_accounts")||"[]"); }catch(e){ LOCAL_DELETED = []; }
+function saveLocalDeleted(){ try{ localStorage.setItem("ts_deleted_accounts", JSON.stringify(LOCAL_DELETED)); }catch(e){} }
 function rebuildLoginOptions(){
   var sel=document.getElementById("loginUser"); if(!sel) return;
   var cur=sel.value; sel.innerHTML="";
@@ -374,6 +378,7 @@ async function refreshAccounts(){
     var base=["gate1","gate2","gate3","gate4","admin"];
     var roles2={"gate1":"gate","gate2":"gate","gate3":"gate","gate4":"gate","admin":"admin"};
     Object.keys(LOCAL_ACCOUNTS).forEach(function(n){ if(base.indexOf(n)<0){ base.push(n); roles2[n]=LOCAL_ACCOUNTS[n].role||"gate"; } });
+    base=base.filter(function(n){ return LOCAL_DELETED.indexOf(n)<0; });
     ACCOUNTS=base; ACCOUNT_ROLES=roles2;
     if(note) note.textContent="Shared accounts: NOT connected yet. Accounts created now are saved on this device only.";
   }
@@ -393,8 +398,9 @@ function renderAccountList(){
   ACCOUNTS.forEach(function(a){
     var role=ACCOUNT_ROLES[a]||"gate";
     var isDefault = !!DEFAULT_HASHES[a];
-    h+="<div class='logitem'><b>"+a+"</b> <span class='muted'>"+role+(isDefault?" | default":"")+"</span>" +
-      (isDefault ? "" : " <button class='danger' data-acct-remove='"+a+"' style='min-height:36px;padding:6px 10px'>Remove</button>") + "</div>";
+    var isSelf = (a===currentUser());
+    h+="<div class='logitem'><b>"+a+"</b> <span class='muted'>"+role+(isDefault?" | default":"")+(isSelf?" | you":"")+"</span>" +
+      (isSelf ? "" : " <button class='danger' data-acct-remove='"+a+"' style='min-height:36px;padding:6px 10px'>Remove</button>") + "</div>";
   });
   el.innerHTML=h;
   el.querySelectorAll("[data-acct-remove]").forEach(function(btn){
@@ -403,12 +409,14 @@ function renderAccountList(){
 }
 async function removeAccount(username){
   var msg=document.getElementById("createAcctMsg");
+  if(username===currentUser()){ if(msg) msg.textContent="You cannot delete the account you are signed in with."; return; }
   var adminHash=""; try{ adminHash=sessionStorage.getItem("ts_session_hash")||""; }catch(e){}
   var res=await backendFetch("/accounts", {action:"remove", adminUser:currentUser(), adminHash:adminHash, username:username}, 6000);
   if(res && res.ok){ if(msg) msg.textContent="Account " + username + " removed."; }
   else if(res && res.shared){ if(msg) msg.textContent="Could not remove: " + (res.message||"not allowed."); return; }
   else {
     delete LOCAL_ACCOUNTS[username]; saveLocalAccounts();
+    if(LOCAL_DELETED.indexOf(username)<0){ LOCAL_DELETED.push(username); saveLocalDeleted(); }
     try{ var c=JSON.parse(localStorage.getItem("ts_pw_hashes")||"{}"); delete c[username]; localStorage.setItem("ts_pw_hashes", JSON.stringify(c)); }catch(e){}
     if(msg) msg.textContent="Account " + username + " removed on this device only (shared accounts not connected).";
   }
@@ -1139,6 +1147,7 @@ document.getElementById("copyBtn").addEventListener("click", function(){
 /* Admin */
 function renderAdmin(){
   rebuildAcctSelects(); renderAccountList();
+  var pan=document.getElementById("pwAdminName"); if(pan) pan.textContent=currentUser();
   var scanned=loadScanned();
   var s=document.getElementById("statScanned"); if(s) s.textContent=String(Object.keys(scanned).length);
   var r=document.getElementById("statRemaining"); if(r) r.textContent=String(1400-Object.keys(scanned).length);
@@ -1168,7 +1177,7 @@ document.getElementById("adminSearchBtn").addEventListener("click", function(){
   el.textContent = t.ticket + " " + code + ": " + (scanned[code] ? ("USED, entered at " + scanned[code].time + " by " + scanned[code].by) : "Unused, not yet scanned on this device") + ".";
 });
 document.getElementById("pwChangeBtn").addEventListener("click", async function(){
-  var user=document.getElementById("pwUser").value;
+  var user=currentUser();
   var n=document.getElementById("pwNew").value, c=document.getElementById("pwConfirm").value;
   var msg=document.getElementById("pwMsg");
   if(!n || n.length<4){ msg.textContent="Choose a new password of at least 4 characters."; return; }

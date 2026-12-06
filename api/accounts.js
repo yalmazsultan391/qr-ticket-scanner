@@ -87,6 +87,9 @@ module.exports = async (req, res) => {
       if ((action === "changepw" || action === "accounts_changepw") && (!validUsername(username) || !validHash(hash))) {
         return send(res, 200, { ok: false, shared: true, message: "Invalid password." });
       }
+      if ((action === "changepw" || action === "accounts_changepw") && username.toLowerCase() !== adminUser.toLowerCase()) {
+        return send(res, 200, { ok: false, shared: true, message: "Only your own admin password can be changed here." });
+      }
       if ((action === "remove" || action === "accounts_remove") && !validUsername(username)) {
         return send(res, 200, { ok: false, shared: true, message: "Invalid username." });
       }
