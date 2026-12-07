@@ -67,6 +67,12 @@ body.credits-open #pageCredits .credit-row{margin-top:10px;gap:6px}
 .logout-area{margin-top:auto;padding-top:8px;padding-bottom:16px;text-align:center}
 .logout-btn{background:#b42318;border:2px solid #b42318;color:#fff;border-radius:10px;padding:10px 28px;font-weight:800;min-width:160px}
 .goldframe{border:2px solid #d9ab2e;border-radius:14px;padding:14px;background:#12294a;margin-top:12px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+/* Show/Hide password toggle: small gold-outline button inside the field, right side. */
+.pw-wrap{position:relative;display:block}
+.pw-wrap input{padding-right:70px}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:0;padding:4px 10px;font-size:13px;background:transparent;border:1px solid #d9ab2e;color:#e8c766;border-radius:8px}
+body.light .pw-toggle{color:#8a6d00;border-color:#b98a1d}
+
 .card{background:#12294a;border:1px solid #2a4a72;border-radius:14px;padding:14px;margin-top:12px}
 h2{font-family:"Fredoka",system-ui,sans-serif;color:#e8c766;margin:0 0 8px}
 h3{color:#e8c766;margin:14px 0 6px}
@@ -201,7 +207,7 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
     <option value="admin">admin</option>
   </select></label>
   <div style="height:10px"></div>
-  <label>Password<br><input id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password"></label>
+  <label>Password<br><span class="pw-wrap"><input id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password"><button type="button" class="pw-toggle" data-showpw="loginPass">Show</button></span></label>
   <div class="row">
     <button id="loginBtn" class="gold">Login</button>
   </div>
@@ -290,9 +296,9 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
       <p class="muted">Password is stored as a Hash, a scrambled code. You never type the hash. In the sheet, type Username, Role and Password, the Hash, Created and Created By fill themselves automatically.</p>
       <label>New username<br><input id="newAcctUser" type="text" placeholder="e.g. gate5" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <div style="height:10px"></div>
-      <label>New password<br><input id="newAcctPass" type="password" placeholder="New password"></label>
+      <label>New password<br><span class="pw-wrap"><input id="newAcctPass" type="password" placeholder="New password"><button type="button" class="pw-toggle" data-showpw="newAcctPass">Show</button></span></label>
       <div style="height:10px"></div>
-      <label>Confirm new password<br><input id="newAcctPass2" type="password" placeholder="Repeat new password"></label>
+      <label>Confirm new password<br><span class="pw-wrap"><input id="newAcctPass2" type="password" placeholder="Repeat new password"><button type="button" class="pw-toggle" data-showpw="newAcctPass2">Show</button></span></label>
       <div style="height:10px"></div>
       <label>Role<br><select id="newAcctRole"><option value="gate">Gate</option><option value="admin">Admin</option></select></label>
       <div class="row"><button id="createAcctBtn" class="gold">Create Account</button></div>
@@ -303,9 +309,9 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
       <p class="muted">Only the admin account password can be changed here, and only from this Admin Dashboard. Gate accounts have no password change option.</p>
       <p>Admin account: <b id="pwAdminName"></b></p>
       <div style="height:10px"></div>
-      <label>New password<br><input id="pwNew" type="password" placeholder="New password"></label>
+      <label>New password<br><span class="pw-wrap"><input id="pwNew" type="password" placeholder="New password"><button type="button" class="pw-toggle" data-showpw="pwNew">Show</button></span></label>
       <div style="height:10px"></div>
-      <label>Confirm new password<br><input id="pwConfirm" type="password" placeholder="Repeat new password"></label>
+      <label>Confirm new password<br><span class="pw-wrap"><input id="pwConfirm" type="password" placeholder="Repeat new password"><button type="button" class="pw-toggle" data-showpw="pwConfirm">Show</button></span></label>
       <div class="row"><button id="pwChangeBtn" class="gold">Change Password</button></div>
       <div id="pwMsg" class="muted" style="margin-top:8px"></div>
     </div>
@@ -1453,6 +1459,25 @@ try{ var _saved=localStorage.getItem("ts_theme"); if(_saved==="light" || _saved=
 document.addEventListener("visibilitychange", function(){
   if(!document.hidden && currentUser()){ refreshAccounts(); }
 });
+/* Show/Hide password toggle on every password field: switches the field
+   between dots and plain text. The value is never changed, only its
+   visibility, and the button never submits or clears anything. */
+function bindShowPw(){
+  var btns=document.querySelectorAll("[data-showpw]");
+  for(var i=0;i<btns.length;i++){
+    (function(btn){
+      btn.addEventListener("click", function(){
+        var f=document.getElementById(btn.getAttribute("data-showpw"));
+        if(!f) return;
+        var show=f.type==="password";
+        f.type=show?"text":"password";
+        btn.textContent=show?"Hide":"Show";
+        if(f.focus) f.focus();
+      });
+    })(btns[i]);
+  }
+}
+bindShowPw();
 updateScanTravel();
 updateKbdMode(); refreshBackendStatus(); refreshAccounts(); fmtLastRefresh();
 if(typeof refreshBioLoginUI === "function") refreshBioLoginUI();
