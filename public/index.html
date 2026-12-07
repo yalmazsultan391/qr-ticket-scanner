@@ -393,11 +393,24 @@ async function refreshAccounts(){
   rebuildLoginOptions(); rebuildAcctSelects();
   if(typeof refreshBioLoginUI === "function") refreshBioLoginUI();
   renderAccountList();
-  /* A saved session for a custom shared account: restore it now that
-     the shared list has loaded (at first load only defaults are known). */
-  if(currentUser() && ACCOUNTS.indexOf(currentUser())>=0){
+  /* A saved session: restore it now that the shared list has loaded
+     (at first load only defaults are known). If the shared list
+     confirms this account no longer exists, revoke it instead, and
+     scrub its fingerprint enrolment and cached data from this device.
+     If the list could not be reached, a removal cannot be confirmed,
+     so the saved session is kept. */
+  purgeRemovedAccounts();
+  if(typeof refreshBioLoginUI === "function") refreshBioLoginUI();
+  if(currentUser()){
     var lv=document.getElementById("loginView");
-    if(lv && !lv.classList.contains("hidden")) loginAs(currentUser());
+    if(lv && !lv.classList.contains("hidden")){
+      if(LOCAL_DELETED.indexOf(currentUser())>=0) forceLogoutRemoved(currentUser());
+      else if(ACCOUNTS.indexOf(currentUser())>=0) loginAs(currentUser());
+      else if(SHARED_STATE==="on") forceLogoutRemoved(currentUser());
+      else loginAs(currentUser());
+    } else {
+      validateCurrentSession();
+    }
   }
 }
 function renderAccountList(){
@@ -424,7 +437,7 @@ async function removeAccount(username){
   var res=await backendFetchRetry("/accounts", {action:"remove", adminUser:currentUser(), adminHash:adminHash, username:username}, 20000);
   if(res && res.ok){
     await refreshAccounts(); renderAdmin();
-    if(ACCOUNTS.indexOf(username)<0){ if(msg) msg.textContent="Account " + username + " removed on every device."; }
+    if(ACCOUNTS.indexOf(username)<0){ if(msg) msg.textContent="Account " + username + " removed on every device. Any phone still signed in as " + username + " will be signed out automatically."; }
     else { if(msg) msg.textContent="Not confirmed: " + username + " is still in the shared list. Tap Remove again."; }
     return;
   }
@@ -532,6 +545,68 @@ function logout(){
   hideError();
   if(typeof refreshBioLoginUI === "function") refreshBioLoginUI();
 }
+/* ---- Session revocation (Version 7): an account removed by the admin
+   must stop working on EVERY device, as if it never existed. The sheet
+   Accounts tab is the source of truth, so the signed-in account is
+   re-checked against the shared list on every load, every Refresh tap
+   and whenever the app comes back to the foreground. Only a CONFIRMED
+   "not in the shared list" answer revokes a session: a network error
+   (list unreachable) never logs anyone out. */
+var REMOVED_MSG = "This account was removed by the admin. Please contact the admin.";
+function sessionCheckResult(user){
+  if(!user) return "ok";
+  if(SHARED_STATE!=="on") return "unknown";
+  return ACCOUNTS.indexOf(user)>=0 ? "ok" : "removed";
+}
+function purgeRemovedAccounts(){
+  if(SHARED_STATE!=="on") return;
+  var bio=loadBio(), changed=false;
+  Object.keys(bio).forEach(function(u){ if(ACCOUNTS.indexOf(u)<0){ delete bio[u]; changed=true; } });
+  if(changed) saveBio(bio);
+  try{
+    var h=JSON.parse(localStorage.getItem("ts_pw_hashes")||"{}"); var c2=false;
+    Object.keys(h).forEach(function(u){ if(ACCOUNTS.indexOf(u)<0){ delete h[u]; c2=true; } });
+    if(c2) localStorage.setItem("ts_pw_hashes", JSON.stringify(h));
+  }catch(e){}
+  var laChanged=false;
+  Object.keys(LOCAL_ACCOUNTS).forEach(function(u){ if(ACCOUNTS.indexOf(u)<0){ delete LOCAL_ACCOUNTS[u]; laChanged=true; } });
+  if(laChanged) saveLocalAccounts();
+  /* If the admin removed an account and later re-created the same name,
+     it exists again: drop the stale tombstone so it can sign in. */
+  var before=LOCAL_DELETED.length;
+  LOCAL_DELETED=LOCAL_DELETED.filter(function(u){ return ACCOUNTS.indexOf(u)<0; });
+  if(LOCAL_DELETED.length!==before) saveLocalDeleted();
+}
+function forceLogoutRemoved(user){
+  var u=user||currentUser();
+  /* Scrub every trace of this profile from this device, so it behaves
+     as if it never existed here: session, fingerprint enrolment,
+     cached password hash and any local-only copy of the account. */
+  try{
+    var bio=loadBio(); if(u && bio[u]){ delete bio[u]; saveBio(bio); }
+    var h=JSON.parse(localStorage.getItem("ts_pw_hashes")||"{}"); if(u && h[u]){ delete h[u]; localStorage.setItem("ts_pw_hashes", JSON.stringify(h)); }
+  }catch(e){}
+  if(u){
+    delete LOCAL_ACCOUNTS[u]; saveLocalAccounts();
+    if(LOCAL_DELETED.indexOf(u)<0){ LOCAL_DELETED.push(u); saveLocalDeleted(); }
+  }
+  logout();
+  rebuildLoginOptions(); rebuildAcctSelects();
+  showError(REMOVED_MSG);
+}
+function validateCurrentSession(){
+  var u=currentUser();
+  if(!u) return "ok";
+  var r=sessionCheckResult(u);
+  if(r==="removed"){ forceLogoutRemoved(u); return "removed"; }
+  if(r==="ok"){
+    /* Role may have changed in the sheet (gate <-> admin): apply it. */
+    var isAdmin=(ACCOUNT_ROLES[u]==="admin");
+    var tab=document.getElementById("tabAdmin"); if(tab) tab.classList.toggle("hidden", !isAdmin);
+    try{ renderAdmin(); }catch(e){}
+  }
+  return r;
+}
 document.getElementById("loginBtn").addEventListener("click", async function(){
   var user=document.getElementById("loginUser").value;
   var pw=document.getElementById("loginPass").value;
@@ -547,6 +622,7 @@ document.getElementById("loginBtn").addEventListener("click", async function(){
   var ok;
   if(res && res.shared){ ok=res.ok; }
   else if(res===null && SHARED_STATE==="on"){ showError("Connection problem. The server did not answer. Tap Login again."); return; }
+  else if(LOCAL_DELETED.indexOf(user)>=0){ showError(REMOVED_MSG); return; }
   else { ok=(hash === getHashes()[user]); }
   if(ok){
     hideError();
@@ -708,8 +784,16 @@ document.getElementById("bioEnrolNo").addEventListener("click", function(){
   hideBioEnrol();
   if(user) loginAs(user);
 });
-window.__bioSuccess=function(user){
-  if(ACCOUNTS.indexOf(user)<0) return;
+window.__bioSuccess=async function(user){
+  /* Fingerprint must never let a removed account back in: fetch the
+     shared list fresh first. If the fetch is slow (offline), do not
+     block the login for more than a few seconds: the refresh still
+     finishes in the background and revokes the session then. */
+  try{ await Promise.race([refreshAccounts(), new Promise(function(r){ setTimeout(r, 8000); })]); }catch(e){}
+  if(SHARED_STATE==="on" && ACCOUNTS.indexOf(user)<0){ forceLogoutRemoved(user); return; }
+  /* Confirmed removed on this device earlier (and not re-created since,
+     purge would have cleared the tombstone): never let it back in. */
+  if(LOCAL_DELETED.indexOf(user)>=0){ forceLogoutRemoved(user); return; }
   var mode=bioMode; bioMode=null;
   var bio=loadBio();
   if(!bio[user]){ bio[user]={device: deviceName(), date: pktNow()}; saveBio(bio); }
@@ -936,6 +1020,10 @@ function handleCodeOnlineResult(code, user, res, log){
 async function handleCodeInner(raw){
   var code=normalise(raw);
   var user=currentUser() || "unknown";
+  /* A removed account must not be able to scan, even if it is still
+     sitting on the scanner screen: the shared list is the source of
+     truth, and it was already re-checked on load / Refresh. */
+  if(user!=="unknown" && SHARED_STATE==="on" && ACCOUNTS.indexOf(user)<0){ forceLogoutRemoved(user); return; }
   var log=loadLog();
   /* Already scanned on THIS device? Answer from the device at once, so a
      second scan is ALREADY USED even in read-only mode (where the sheet
@@ -1311,11 +1399,17 @@ function setTheme(t){ document.body.classList.toggle("light", t==="light"); try{
 function toggleTheme(){ setTheme(document.body.classList.contains("light") ? "dark" : "light"); }
 var _ttA=document.getElementById("themeToggleApp"); if(_ttA) _ttA.addEventListener("click", toggleTheme);
 try{ var _saved=localStorage.getItem("ts_theme"); if(_saved==="light" || _saved==="dark") setTheme(_saved); else setTheme("dark"); }catch(e){ setTheme("dark"); }
+/* Re-validate the session whenever the app comes back to the
+   foreground (after being idle in the background), so a removal
+   takes effect on the next check instead of waiting for a Refresh. */
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden && currentUser()){ refreshAccounts(); }
+});
 updateScanTravel();
 updateKbdMode(); refreshBackendStatus(); refreshAccounts(); fmtLastRefresh();
 if(typeof refreshBioLoginUI === "function") refreshBioLoginUI();
 /* Restore session if this WebView reload keeps it */
-if(currentUser() && ACCOUNTS.indexOf(currentUser())>=0){ loginAs(currentUser()); }
+/* Session restore is done inside refreshAccounts(), after the shared list loads (or from the fallback list when offline), so a removed account is never restored from the stale default list. */
 renderRecords();
 </script>
 </body>
