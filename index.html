@@ -78,6 +78,11 @@ h3{color:#e8c766;margin:14px 0 6px}
 .tabs button{min-height:40px}
 .tabs button{flex:1}
 .tabs button.active{background:#d9ab2e;border-color:#d9ab2e;color:#10243e}
+/* Entrance choice: standalone screen, two big separate options. */
+.entrance-pick{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.entrance-btn{font-size:19px;font-weight:700;padding:18px 14px}
+.entrance-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0b2a5b;color:#fff;border-radius:10px;padding:8px 12px;margin-top:8px}
+body.light .entrance-bar{background:#e8eef5;color:#10243e}
 .sticky-scanner{position:static;z-index:20;background:#0a1a30;padding:4px 0 2px;flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:0}
 .cambox{max-width:420px;margin:0 auto;text-align:center}
 .camwrap{position:relative;width:min(92vw,300px,30vh);aspect-ratio:1/1;margin:0 auto;overflow:hidden;background:#000;border:3px solid #d9ab2e;border-radius:12px}
@@ -215,6 +220,16 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
   <div class="topbar"><span>Logged in as <b id="whoami"></b></span><button id="themeToggleApp" class="theme-toggle" type="button">Light theme</button></div>
   <div id="backendBanner" class="muted" style="padding:4px 2px 0;font-size:12px">Checking sheet connection&hellip;</div>
   <div class="row" style="margin-top:6px"><button id="refreshBtn" class="secondary" type="button">Refresh</button><span class="muted" id="lastRefresh" style="align-self:center">Last refreshed: never</span></div>
+  <!-- ENTRANCE CHOICE: standalone screen of its own, shown after login
+       and BEFORE the scanner opens. Boys and Girls are separate options. -->
+  <div id="entranceView" class="goldframe hidden">
+    <h2>Choose Entrance</h2>
+    <p class="muted">Pick the entrance you are scanning at. Every scan will be tagged with it.</p>
+    <div class="entrance-pick">
+      <button id="entranceBoysBtn" class="gold entrance-btn" type="button">Boys Entrance</button>
+      <button id="entranceGirlsBtn" class="gold entrance-btn" type="button">Girls Entrance</button>
+    </div>
+  </div>
   <div class="tabs">
     <button id="tabScanner" class="active">Gate Scanner</button>
     <button id="tabRecords">Records</button>
@@ -223,6 +238,7 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
 
   <!-- SCANNER -->
   <div id="pageScanner">
+    <div class="entrance-bar"><span>Entrance: <b id="entranceLabel">Not chosen</b></span><button id="changeEntranceBtn" class="secondary" type="button" style="min-height:36px;padding:6px 10px">Change entrance</button></div>
     <div class="sticky-scanner">
       <div class="cambox">
         <div class="camwrap off">
@@ -523,6 +539,26 @@ function pktNow(){
   catch(e){ return new Date().toLocaleString(); }
 }
 function currentUser(){ return sessionStorage.getItem("ts_session") || ""; }
+/* ---- Entrance choice (Boys / Girls): a standalone screen of its own,
+   shown after login and BEFORE the scanner opens. The two entrances
+   stay separate. The choice is stored for the session, shown on the
+   scanner, and tagged on every scan (local log + sheet Scanned By ID). */
+function currentEntrance(){ try{ return sessionStorage.getItem("ts_entrance") || ""; }catch(e){ return ""; } }
+function scanBy(user){ var e=currentEntrance(); return e ? (user + " - " + e) : user; }
+function applyEntrance(){ var el=document.getElementById("entranceLabel"); if(el) el.textContent=currentEntrance()||"Not chosen"; }
+function showEntrancePicker(){
+  document.getElementById("entranceView").classList.remove("hidden");
+  document.getElementById("pageScanner").classList.add("hidden");
+  document.getElementById("pageRecords").classList.add("hidden");
+  document.getElementById("pageAdmin").classList.add("hidden");
+  document.getElementById("pageCredits").classList.add("hidden");
+}
+function chooseEntrance(name){
+  try{ sessionStorage.setItem("ts_entrance", name); }catch(e){}
+  applyEntrance();
+  document.getElementById("entranceView").classList.add("hidden");
+  showPage("Scanner");
+}
 function showError(msg){ var el=document.getElementById("loginError"); el.textContent=msg; el.style.display="block"; }
 function hideError(){ var el=document.getElementById("loginError"); el.style.display="none"; el.textContent=""; }
 
@@ -534,12 +570,17 @@ function loginAs(user){
   var isAdmin = (ACCOUNT_ROLES[user]==="admin");
   document.getElementById("tabAdmin").classList.toggle("hidden", !isAdmin);
   showPage("Scanner");
+  applyEntrance();
+  if(!currentEntrance()) showEntrancePicker();
   renderRecords(); renderAdmin();
 }
 function logout(){
   sessionStorage.removeItem("ts_session");
   sessionStorage.removeItem("ts_session_hash");
   sessionStorage.removeItem("ts_session_shared");
+  try{ sessionStorage.removeItem("ts_entrance"); }catch(e){}
+  var ev=document.getElementById("entranceView"); if(ev) ev.classList.add("hidden");
+  applyEntrance();
   stopCamera();
   document.getElementById("loginPass").value="";
   document.getElementById("appView").classList.add("hidden");
@@ -815,6 +856,7 @@ window.__bioError=function(msg){
 
 /* Tabs */
 function showPage(name){
+  if(name==="Scanner" && currentUser() && !currentEntrance()){ showEntrancePicker(); return; }
   document.getElementById("pageScanner").classList.toggle("hidden", name!=="Scanner");
   document.getElementById("pageRecords").classList.toggle("hidden", name!=="Records");
   document.getElementById("pageAdmin").classList.toggle("hidden", name!=="Admin");
@@ -836,6 +878,9 @@ var _rlb=document.getElementById("refreshLoginBtn"); if(_rlb) _rlb.addEventListe
 document.getElementById("tabScanner").addEventListener("click", function(){ showPage("Scanner"); });
 document.getElementById("tabRecords").addEventListener("click", function(){ showPage("Records"); });
 document.getElementById("tabAdmin").addEventListener("click", function(){ showPage("Admin"); });
+document.getElementById("entranceBoysBtn").addEventListener("click", function(){ chooseEntrance("Boys Entrance"); });
+document.getElementById("entranceGirlsBtn").addEventListener("click", function(){ chooseEntrance("Girls Entrance"); });
+document.getElementById("changeEntranceBtn").addEventListener("click", function(){ showEntrancePicker(); });
 /* Credits page: opened from the Contact Support icon button at the
    bottom of the app, closed with its Back button. */
 document.getElementById("supportBtn").addEventListener("click", function(){ showPage("Credits"); });
@@ -997,7 +1042,7 @@ function handleCodeOnlineResult(code, user, res, log){
   var now=pktNow();
   if(!res || !res.ok){
     showVerdict("invalid","INVALID", code + " is not in the ticket list.");
-    log.unshift({code:code, ticket:"", name:"", roll:"", result:"INVALID", time:now, by:user});
+    log.unshift({code:code, ticket:"", name:"", roll:"", result:"INVALID", time:now, by:user, entrance:currentEntrance()});
     saveLog(log); renderRecords(); return;
   }
   if(res.status==="Already Used"){
@@ -1007,14 +1052,14 @@ function handleCodeOnlineResult(code, user, res, log){
     showVerdict("used","ALREADY USED", code + " already entered at " + (res.scannedAt||"") + " by " + (res.scannedBy||"") + ".");
     playAlreadyUsedBeep();
     if(scanning) showCamVerdict("ALREADY SCANNED","used");
-    log.unshift({code:code, ticket:res.ticketNo||"", name:res.name||"", roll:res.rollNo||"", result:"ALREADY USED", time:now, by:user});
+    log.unshift({code:code, ticket:res.ticketNo||"", name:res.name||"", roll:res.rollNo||"", result:"ALREADY USED", time:now, by:user, entrance:currentEntrance()});
     saveLog(log); renderRecords(); return;
   }
   /* Valid, written to the sheet by the backend (or validated read-only) */
   var scanned2=loadScanned();
   scanned2[code]={time:res.scannedAt||now, by:res.scannedBy||user, ticket:res.ticketNo||(t?t.ticket:"")};
   saveScanned(scanned2);
-  log.unshift({code:code, ticket:res.ticketNo||"", name:res.name||"", roll:res.rollNo||"", result:"VALID", time:now, by:user});
+  log.unshift({code:code, ticket:res.ticketNo||"", name:res.name||"", roll:res.rollNo||"", result:"VALID", time:now, by:user, entrance:currentEntrance()});
   saveLog(log);
   showVerdict("valid","VALID", code + " entered at " + (res.scannedAt||now) + " by " + (res.scannedBy||user) + ".");
   if(scanning) showCamVerdict("VALID","valid");
@@ -1023,6 +1068,7 @@ function handleCodeOnlineResult(code, user, res, log){
 async function handleCodeInner(raw){
   var code=normalise(raw);
   var user=currentUser() || "unknown";
+  var by=scanBy(user);
   /* A removed account must not be able to scan, even if it is still
      sitting on the scanner screen: the shared list is the source of
      truth, and it was already re-checked on load / Refresh. */
@@ -1036,15 +1082,15 @@ async function handleCodeInner(raw){
     showVerdict("used","ALREADY USED", code + " already entered at " + already.time + " by " + already.by + ".");
     playAlreadyUsedBeep();
     if(scanning) showCamVerdict("ALREADY SCANNED","used");
-    log.unshift({code:code, ticket:already.ticket||"", name:"", roll:"", result:"ALREADY USED", time:pktNow(), by:user});
+    log.unshift({code:code, ticket:already.ticket||"", name:"", roll:"", result:"ALREADY USED", time:pktNow(), by:user, entrance:currentEntrance()});
     saveLog(log); renderRecords(); return;
   }
   if(backendOnline){
-    var res=await backendFetch("/scan", {code:code, scanner:user}, 15000);
-    if(res){ handleCodeOnlineResult(code, user, res, log); return; }
+    var res=await backendFetch("/scan", {code:code, scanner:by}, 15000);
+    if(res){ handleCodeOnlineResult(code, by, res, log); return; }
     backendOnline=false; /* fall through to local on a failed call */
   }
-  handleCodeLocal(code, user, log);
+  handleCodeLocal(code, by, log);
 }
 var handlingCodes={};
 async function handleCode(raw){
@@ -1060,19 +1106,19 @@ function handleCodeLocal(code, user, log){
   var now=pktNow();
   if(!t){
     showVerdict("invalid","INVALID", code + " is not in the ticket list.");
-    log.unshift({code:code, ticket:"", name:"", roll:"", result:"INVALID", time:now, by:user});
+    log.unshift({code:code, ticket:"", name:"", roll:"", result:"INVALID", time:now, by:user, entrance:currentEntrance()});
     saveLog(log); renderRecords(); return;
   }
   if(scanned[code]){
     showVerdict("used","ALREADY USED", code + " already entered at " + scanned[code].time + " by " + scanned[code].by + ".");
     playAlreadyUsedBeep();
     if(scanning) showCamVerdict("ALREADY SCANNED","used");
-    log.unshift({code:code, ticket:t.ticket, name:t.name, roll:t.roll, result:"ALREADY USED", time:now, by:user});
+    log.unshift({code:code, ticket:t.ticket, name:t.name, roll:t.roll, result:"ALREADY USED", time:now, by:user, entrance:currentEntrance()});
     saveLog(log); renderRecords(); return;
   }
   scanned[code]={time:now, by:user, ticket:t.ticket};
   saveScanned(scanned);
-  log.unshift({code:code, ticket:t.ticket, name:t.name, roll:t.roll, result:"VALID", time:now, by:user});
+  log.unshift({code:code, ticket:t.ticket, name:t.name, roll:t.roll, result:"VALID", time:now, by:user, entrance:currentEntrance()});
   saveLog(log);
   showVerdict("valid","VALID", code + " entered at " + now + " by " + user + ".");
   if(scanning) showCamVerdict("VALID","valid");
@@ -1264,7 +1310,7 @@ function renderRecords(){
   if(!log.length){ list.innerHTML="<p class='muted'>No scans yet on this device.</p>"; return; }
   var h="";
   log.forEach(function(e){
-    h+="<div class='logitem'><b>"+e.result+"</b> " + e.code + "<br><span class='muted'>Ticket: " + (e.ticket||"-") + " | " + e.time + " | by " + e.by + "</span></div>";
+    h+="<div class='logitem'><b>"+e.result+"</b> " + e.code + "<br><span class='muted'>Ticket: " + (e.ticket||"-") + " | " + e.time + " | by " + e.by + (e.entrance ? " | " + e.entrance : "") + "</span></div>";
   });
   list.innerHTML=h;
 }
