@@ -15,10 +15,11 @@ phone shows as Used on the web, and a ticket scanned on the web shows
 as Used on the phone.
 
 - Sheet: "CS Depart. Tickets Sufi Culture 8th Dec", tabs `Sheet1`
-  (300 tickets) and `Final` (1100 tickets, CS-WG-IUB-0001 to 1100)
+  (311 tickets) and `Final` (1405 tickets, CS-WG-IUB-0001 to 1100,
+  CS-WG-IUB-2705 to 2713, and CS-WG-IUB-4100 to 4399)
 - Columns: Ticket No, Name, Roll No, Qr Code, Status, Scanned at,
   Scanned By ID
-- 1700 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`. The QR code
+- 1716 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`. The QR code
   itself holds only the code, no name or roll number; only this scanner
   can turn a code into ticket details.
 

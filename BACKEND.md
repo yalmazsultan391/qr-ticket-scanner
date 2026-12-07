@@ -5,11 +5,14 @@
 Google Sheet "CS Depart. Tickets Sufi Culture 8th Dec"
 
 - Sheet ID: `16rT14tHBo_vbjKccU4IGDY800C8VMapjTgV-LUNIWmY`
-- Tabs: Sheet1 (300 tickets) and Final (1100 tickets,
-  CS-WG-IUB-0001 to 1100), columns A-G: Ticket No, Name, Roll No,
+- Tabs: Sheet1 (311 tickets) and Final (1405 tickets,
+  CS-WG-IUB-0001 to 1100, CS-WG-IUB-2705 to 2713, and CS-WG-IUB-4100
+  to 4399), columns A-G: Ticket No, Name, Roll No,
   Qr Code, Status, Scanned at, Scanned By ID
-- 1700 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`,
-  ticket numbers `CS-WG-IUB-0001` to `CS-WG-IUB-1100` on the Final tab.
+- 1716 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`,
+  ticket numbers `CS-WG-IUB-0001` to `CS-WG-IUB-1100`, `CS-WG-IUB-2705`
+  to `CS-WG-IUB-2713`, and `CS-WG-IUB-4100` to `CS-WG-IUB-4399` on the
+  Final tab.
 - Live check, 7 December 2026: total 1400, used 14, remaining 1386.
 - Accounts tab (Version 6): Username, Role, Password, Hash, Created,
   Created By. The Hash is the salted SHA-256 of "iub-sufi-2026:" +
