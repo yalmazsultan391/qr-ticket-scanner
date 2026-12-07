@@ -309,6 +309,8 @@ body.kbd-open .kbd-cam-btn .kbd-cam-ic{width:56px;height:56px;border-radius:50%;
       <div class="credit-row">
         <a href="mailto:yalmazsultan391@gmail.com"><button type="button" class="gold" style="width:100%">&#9993; Email Yalmaz Khan</button></a>
         <a href="mailto:yalmazsultan391@gmail.com" class="credit-link">yalmazsultan391@gmail.com</a>
+        <a href="tel:+923198715125"><button type="button" class="gold" style="width:100%">&#9742; Call Yalmaz Khan</button></a>
+        <a href="tel:+923198715125" class="credit-link">+92 319 8715 125</a>
         <a href="https://yalmazsultan391.github.io/portfolio/" target="_blank" rel="noopener"><button type="button" class="blue" style="width:100%">View Portfolio</button></a>
         <a href="https://yalmazsultan391.github.io/portfolio/" target="_blank" rel="noopener" class="credit-link">yalmazsultan391.github.io/portfolio/</a>
       </div>
@@ -609,7 +611,7 @@ function validateCurrentSession(){
 }
 document.getElementById("loginBtn").addEventListener("click", async function(){
   var user=document.getElementById("loginUser").value;
-  var pw=document.getElementById("loginPass").value;
+  var pw=document.getElementById("loginPass").value.trim();
   if(!pw){ showError("Enter the password for " + user + "."); return; }
   var hash=hashPassword(pw);
   /* Shared login first: the password is verified server-side by
@@ -1330,7 +1332,7 @@ document.getElementById("adminSearchBtn").addEventListener("click", async functi
 });
 document.getElementById("pwChangeBtn").addEventListener("click", async function(){
   var user=currentUser();
-  var n=document.getElementById("pwNew").value, c=document.getElementById("pwConfirm").value;
+  var n=document.getElementById("pwNew").value.trim(), c=document.getElementById("pwConfirm").value.trim();
   var msg=document.getElementById("pwMsg");
   if(!n || n.length<4){ msg.textContent="Choose a new password of at least 4 characters."; return; }
   if(n!==c){ msg.textContent="The two passwords do not match."; return; }
@@ -1355,8 +1357,8 @@ document.getElementById("pwChangeBtn").addEventListener("click", async function(
 });
 document.getElementById("createAcctBtn").addEventListener("click", async function(){
   var user=document.getElementById("newAcctUser").value.trim();
-  var pw=document.getElementById("newAcctPass").value;
-  var pw2=document.getElementById("newAcctPass2").value;
+  var pw=document.getElementById("newAcctPass").value.trim();
+  var pw2=document.getElementById("newAcctPass2").value.trim();
   var role=document.getElementById("newAcctRole").value;
   var msg=document.getElementById("createAcctMsg");
   if(!/^[a-z0-9][a-z0-9_.-]{2,31}$/i.test(user)){ msg.textContent="Username must be 3-32 characters, letters, numbers, _ . - only."; return; }
