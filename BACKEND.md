@@ -8,12 +8,23 @@ Google Sheet "CS Depart. Tickets Sufi Culture 8th Dec"
 - Tabs: Sheet1 (300 tickets) and Final (1100 tickets,
   CS-WG-IUB-0001 to 1100), columns A-G: Ticket No, Name, Roll No,
   Qr Code, Status, Scanned at, Scanned By ID
-- 1400 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`,
+- 1700 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`,
   ticket numbers `CS-WG-IUB-0001` to `CS-WG-IUB-1100` on the Final tab.
 - Live check, 7 December 2026: total 1400, used 14, remaining 1386.
-- Accounts tab: Username, Role, Hash, Created. Only salted SHA-256
-  hashes are stored, never plaintext passwords. The shared login
-  accounts (gate1 to gate4, admin, plus any the admin creates) live
+- Accounts tab (Version 6): Username, Role, Password, Hash, Created,
+  Created By. The Hash is the salted SHA-256 of "iub-sufi-2026:" +
+  password, a one-way scrambled form of the password; at login the app
+  sends only the hash, never the plain password. The Password column
+  shows the human-readable password for every account: typed directly
+  in the sheet, or sent by the app when an account is created or a
+  password is changed there (Version 6). Version 5 fills Hash, Created
+  and Created By itself on the next list/login call, repairs a wrong
+  Password from a known default hash, deletes broken rows and restores
+  missing gate1-gate4 and admin defaults. A password created or changed
+  before Version 6 that shows blank in the sheet cannot be recovered
+  from its hash; that account must be deleted and recreated, or its
+  password changed again. The shared login accounts (gate1 to gate4,
+  admin, plus any the admin creates) live
   here, so they work on every phone, web, and app.
 
 The sheet CSV export is publicly readable, which is how the read-only
@@ -36,12 +47,14 @@ its sharing was not changed.
 - The web app URL is set only as the Vercel environment variable
   `APPS_SCRIPT_URL`. It is never committed to this repository.
 
-Status, 7 December 2026: Apps Script Version 4 is live (both ticket
-tabs plus the Accounts tab). The Vercel project `qr-ticket-scanner`
-(production) reports mode `apps-script`, total 1400, used 14,
-remaining 1386. A scan that the Apps Script reports as Invalid falls
-through to sheet CSV validation in `api/scan.js`, so a faulty backend
-can never reject a real ticket at the gate.
+Status, 7 December 2026: Apps Script Version 5 is live (both ticket
+tabs plus the Accounts tab, sheet-direct account creation). Version 6
+(app-created passwords also shown in the sheet) is staged in
+Sufi-Scanner-Backend-Code.gs, NOT yet deployed. The Vercel project
+`qr-ticket-scanner` (production) reports mode `apps-script`, total
+1700, used 15, remaining 1685. A scan that the Apps Script reports as
+Invalid falls through to sheet CSV validation in `api/scan.js`, so a
+faulty backend can never reject a real ticket at the gate.
 
 ## Vercel web app
 

@@ -1,7 +1,10 @@
 // /api/accounts -> shared login accounts, stored in the Google Sheet
-// "Accounts" tab and served by the Apps Script web app (Version 4).
-// The app/web never see password hashes: list returns username, role and
-// created only; login is verified server-side by Apps Script.
+// "Accounts" tab and served by the Apps Script web app (Version 6).
+// The app/web never see password hashes: list returns username, role,
+// created and createdBy only; login is verified server-side by
+// Apps Script. Sheet-direct creation also works: type Username, Role
+// and Password in the sheet and Version 5 fills Hash, Created and
+// Created By itself on the next list/login call.
 // No self-registration: create / remove / change-password all require
 // the logged-in admin's username + password hash, verified by Apps Script.
 // If Apps Script is not deployed yet (Version 3 or older), every call
@@ -26,6 +29,12 @@ const CALL_TIMEOUT_MS = 4000; // inside Vercel's 10s limit, leaves room for one 
 
 function validUsername(u) {
   return /^[a-z0-9][a-z0-9_.-]{2,31}$/i.test(u || "");
+}
+/* Sheet usernames may be display names with spaces (Anas Gull,
+   Mania Qamar were typed straight into the sheet). Login must accept
+   those; app creation still uses the strict validUsername above. */
+function validLoginUsername(u) {
+  return /^[a-z0-9][a-z0-9 _.-]{2,31}$/i.test(u || "");
 }
 function validHash(h) {
   return /^[0-9a-f]{64}$/i.test(h || "");
@@ -71,7 +80,14 @@ async function callWithRetry(body) {
 async function listAccounts() {
   const { out, error } = await callWithRetry({ action: "accounts_list" });
   if (error || !out || !out.ok) return null;
-  return out.accounts || [];
+  /* Strip everything except the public fields, even if the backend
+     ever sent more: never a hash or a password to the phone. */
+  return (out.accounts || []).map((a) => ({
+    username: String(a.username || ""),
+    role: String(a.role || "gate"),
+    created: String(a.created || ""),
+    createdBy: String(a.createdBy || ""),
+  }));
 }
 
 async function accountExists(username) {
@@ -80,20 +96,20 @@ async function accountExists(username) {
   return list.some((a) => String(a.username).toLowerCase() === String(username).toLowerCase());
 }
 
-/* Apps Script Version 3 answers any unknown action with
+/* Apps Script Version 5 or older answers any unknown action with
    { ok: false, message: "Unknown action." }. That is NOT a real
-   login failure, it means Version 4 is not deployed yet, so the
+   login failure, it means Version 6 is not deployed yet, so the
    shared store is unavailable. */
 function unknownAction(out) {
   return out && out.message === "Unknown action.";
 }
-const NOT_DEPLOYED = { ok: false, shared: false, message: "Shared accounts are not connected yet (Apps Script Version 4 is not deployed)." };
+const NOT_DEPLOYED = { ok: false, shared: false, message: "Shared accounts are not connected yet (Apps Script Version 6 is not deployed)." };
 
 module.exports = async (req, res) => {
   if (req.method === "OPTIONS") { send(res, 200, { ok: true }); return; }
   try {
     if (!APPS_SCRIPT_URL) {
-      return send(res, 200, { ok: false, shared: false, message: "Shared accounts are not connected yet (Apps Script Version 4 is not deployed)." });
+      return send(res, 200, { ok: false, shared: false, message: "Shared accounts are not connected yet (Apps Script Version 6 is not deployed)." });
     }
     let body = {};
     let action = "";
@@ -108,17 +124,18 @@ module.exports = async (req, res) => {
 
     if (action === "list" || action === "accounts_list") {
       const accounts = await listAccounts();
-      if (!accounts) return send(res, 200, { ok: false, shared: false, message: "Shared accounts are not connected yet (Apps Script Version 4 is not deployed)." });
+      if (!accounts) return send(res, 200, { ok: false, shared: false, message: "Shared accounts are not connected yet (Apps Script Version 6 is not deployed)." });
       return send(res, 200, { ok: true, shared: true, accounts });
     }
 
     if (action === "login" || action === "accounts_login") {
       const username = String(body.username || "").trim();
       const hash = String(body.hash || "").trim();
-      if (!validUsername(username) || !validHash(hash)) {
+      const password = String(body.password || "");
+      if (!validLoginUsername(username) || !validHash(hash)) {
         return send(res, 200, { ok: false, shared: true, message: "Wrong username or password." });
       }
-      const { out, error } = await callWithRetry({ action: "accounts_login", username, hash });
+      const { out, error } = await callWithRetry({ action: "accounts_login", username, hash, password });
       if (error || unknownAction(out)) return send(res, 200, NOT_DEPLOYED);
       return send(res, 200, { ok: !!out.ok, shared: true, role: out.role || null, username: out.username || null, message: out.message || "" });
     }
@@ -154,6 +171,13 @@ module.exports = async (req, res) => {
         role: String(body.role || "gate").toLowerCase() === "admin" ? "admin" : "gate",
         hash,
       };
+      /* Version 6: on create / change-password the app also sends the
+         plain password, so Apps Script can store it in the sheet
+         Password column. Never sent on remove, never logged anywhere,
+         and never returned in a list response. */
+      if (apiAction === "accounts_create" || apiAction === "accounts_changepw") {
+        payload.password = String(body.password || "");
+      }
 
       // First attempt, clean answer from the server: trust it as-is.
       // "Already exists" here means the name was taken BEFORE this

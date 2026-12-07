@@ -18,7 +18,7 @@ as Used on the phone.
   (300 tickets) and `Final` (1100 tickets, CS-WG-IUB-0001 to 1100)
 - Columns: Ticket No, Name, Roll No, Qr Code, Status, Scanned at,
   Scanned By ID
-- 1400 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`. The QR code
+- 1700 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`. The QR code
   itself holds only the code, no name or roll number; only this scanner
   can turn a code into ticket details.
 
@@ -30,7 +30,7 @@ as Used on the phone.
 - `GET /api/scan?code=CSWG-XXXX-XXXX` is a read-only lookup for the
   Admin Dashboard search. It never marks a ticket Used.
 - `GET /api/accounts?action=list` returns the shared login accounts
-  (username and role only, never password hashes).
+  (username, role, created and createdBy only, never password hashes or passwords).
 - `POST /api/accounts` handles shared login, and admin-only account
   creation, removal, and admin password change. Every write is
   confirmed against the shared list before success is reported, so a
