@@ -1182,7 +1182,7 @@ function handleCodeOnlineResult(code, user, res, log){
     var scanned=loadScanned();
     scanned[code]={time:res.scannedAt||now, by:res.scannedBy||user, ticket:res.ticketNo||(t?t.ticket:"")};
     saveScanned(scanned);
-    showVerdict("used","ALREADY USED", code + " already entered at " + (res.scannedAt||"") + " by " + (res.scannedBy||"") + ".");
+    showVerdict("used","ALREADY USED", "Already Used by " + (res.scannedBy||"unknown"));
     playAlreadyUsedBeep();
     if(scanning) showCamVerdict("ALREADY SCANNED","used");
     /* Already Used scans are NOT written to the scan log (user order
@@ -1214,7 +1214,7 @@ async function handleCodeInner(raw){
      has not changed yet) and without an extra backend call. */
   var already=loadScanned()[code];
   if(already){
-    showVerdict("used","ALREADY USED", code + " already entered at " + already.time + " by " + already.by + ".");
+    showVerdict("used","ALREADY USED", "Already Used by " + (already.by||"unknown"));
     playAlreadyUsedBeep();
     if(scanning) showCamVerdict("ALREADY SCANNED","used");
     /* Not written to the scan log (see above): Already Used never
@@ -1246,7 +1246,7 @@ function handleCodeLocal(code, user, log){
     saveLog(log); renderRecords(); return;
   }
   if(scanned[code]){
-    showVerdict("used","ALREADY USED", code + " already entered at " + scanned[code].time + " by " + scanned[code].by + ".");
+    showVerdict("used","ALREADY USED", "Already Used by " + (scanned[code].by||"unknown"));
     playAlreadyUsedBeep();
     if(scanning) showCamVerdict("ALREADY SCANNED","used");
     /* Not written to the scan log (see above). */
