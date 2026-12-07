@@ -14,10 +14,11 @@ web app. Both read from it and write to it, so a ticket scanned on the
 phone shows as Used on the web, and a ticket scanned on the web shows
 as Used on the phone.
 
-- Sheet: "CS Depart. Tickets Sufi Culture 8th Dec", tab `Sheet1`
+- Sheet: "CS Depart. Tickets Sufi Culture 8th Dec", tabs `Sheet1`
+  (300 tickets) and `Final` (1100 tickets, CS-WG-IUB-0001 to 1100)
 - Columns: Ticket No, Name, Roll No, Qr Code, Status, Scanned at,
   Scanned By ID
-- 300 tickets, QR codes in the format `CSWG-XXXX-XXXX`. The QR code
+- 1400 tickets in total, QR codes in the format `CSWG-XXXX-XXXX`. The QR code
   itself holds only the code, no name or roll number; only this scanner
   can turn a code into ticket details.
 
@@ -26,6 +27,15 @@ as Used on the phone.
 - `GET /api/stats` returns total, used, and remaining ticket counts.
 - `POST /api/scan` with `{ code, scanner }` returns Valid, Already Used,
   or Invalid.
+- `GET /api/scan?code=CSWG-XXXX-XXXX` is a read-only lookup for the
+  Admin Dashboard search. It never marks a ticket Used.
+- `GET /api/accounts?action=list` returns the shared login accounts
+  (username and role only, never password hashes).
+- `POST /api/accounts` handles shared login, and admin-only account
+  creation, removal, and admin password change. Every write is
+  confirmed against the shared list before success is reported, so a
+  dropped connection can never leave an account that looks created on
+  one phone and does not exist on another.
 - `GET /api/config` returns the connection mode and sheet details.
   It never returns ticket codes or secrets.
 
@@ -68,6 +78,16 @@ Credits page, and dark and light themes.
 - Login: gate accounts (Gate 1 to Gate 4) and an Admin account.
   Default passwords are not published here; they are set by the
   administrator and can be changed from the Admin Dashboard.
+  The admin can also create new gate or admin accounts from the Admin
+  Dashboard only. A created account works on every phone, web, and app
+  straight away, because accounts live in a shared `Accounts` tab in
+  the sheet, not on one device. The admin can remove any account,
+  including the default gate accounts, except the one they are signed
+  in with. Only the admin's own password can be changed, and only from
+  the Admin Dashboard.
+- Refresh: a Refresh button on the Gate Scanner and in the Admin
+  Dashboard re-fetches the sheet stats and the shared account list,
+  with a "Last refreshed" time, so a stale list can never mislead.
 - Fingerprint: WebAuthn passkey (fingerprint, face, or PIN), with the
   same enrol flow as the Android app. Sign in with a password first,
   choose whether to register a fingerprint, and next time the
@@ -83,7 +103,7 @@ Credits page, and dark and light themes.
 - `public/jsqr.min.js`, `public/cs-shield-nf0vdxam.png`,
   `public/iub-logo-2ex0sbmq.png`, `public/icon.png`
 - `api/_sheet.js` - sheet CSV read and stats
-- `api/scan.js`, `api/stats.js`, `api/config.js`
+- `api/scan.js`, `api/stats.js`, `api/config.js`, `api/accounts.js`
 - `vercel.json`, `package.json`
 - `patch_web.py` - how `public/index.html` was made from the Android
   app source

@@ -1,10 +1,10 @@
 // Shared sheet access for the Ticket Scanner Vercel backend.
 // ONE database: the Google Sheet "CS Depart. Tickets Sufi Culture 8th Dec"
 // (ID 16rT14tHBo_vbjKccU4IGDY800C8VMapjTgV-LUNIWmY), TWO tabs:
-//   - Sheet1 (gid 0): 300 tickets, 8 Used (as of 2026-12-06)
+//   - Sheet1 (gid 0): 300 tickets, 14 Used (as of 2026-12-07)
 //   - Final (gid 1272352636): 1100 tickets, Ticket Nos CS-WG-IUB-0001
-//     to CS-WG-IUB-1100, all Unused (as of 2026-12-06)
-// Combined: 1400 tickets, 8 Used, 1392 remaining.
+//     to CS-WG-IUB-1100, all Unused (as of 2026-12-07)
+// Combined: 1400 tickets, 14 Used, 1386 remaining.
 // Columns A-G in both tabs: Ticket No, Name, Roll No, Qr Code, Status,
 // Scanned at, Scanned By ID. Same 7 columns in both tabs.
 // The Final gid (1272352636) was read from the sheet's own tab list
@@ -69,8 +69,8 @@ function parseTab(text, tab) {
     }));
 }
 
-async function loadRows() {
-  if (cache.rows && Date.now() - cache.at < CACHE_MS) return cache.rows;
+async function loadRows(force) {
+  if (!force && cache.rows && Date.now() - cache.at < CACHE_MS) return cache.rows;
   // Fetch BOTH tabs in parallel; either tab failing fails the load so a
   // partial list is never treated as the full ticket list.
   const texts = await Promise.all(SHEET_TABS.map(async (t) => {

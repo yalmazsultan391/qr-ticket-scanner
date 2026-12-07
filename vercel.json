@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","cleanUrls":false,"framework":null}
+{"$schema":"https://openapi.vercel.sh/vercel.json","cleanUrls":false,"framework":null,"functions":{"api/*.js":{"maxDuration":10}}}
