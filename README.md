@@ -111,3 +111,7 @@ Issues and pull requests are welcome, especially from student societies that hav
 ## Maintainer
 
 Maintained by [Yalmaz Khan](https://github.com/yalmazsultan391), a BS Computer Science student in Pakistan who built and operated this system during a live university event, including gate support for the organising team.
+
+## License
+
+Released under the [MIT License](LICENSE).
